@@ -228,9 +228,9 @@ export function DemoReportFeed({ className }: { className?: string }) {
   );
 }
 
-export function DemoMilestones() {
+export function DemoMilestones({ single }: { single?: boolean }) {
   return (
-    <div className="grid gap-2.5 p-4 text-left sm:grid-cols-2">
+    <div className={cn("grid gap-2.5 p-4 text-left", !single && "sm:grid-cols-2")}>
       {[
         { n: "Complete CSC 335", r: "Jan 1 – Jan 10", p: 70, s: "Active" },
         { n: "System design prep", r: "Daily since Jan 2", p: 85, s: "Active" },

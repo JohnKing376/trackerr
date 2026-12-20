@@ -46,7 +46,8 @@ export function ContributionGraph({
         last = m;
       }
     });
-    return out;
+    // Drop a label that would collide with the next one (partial first month).
+    return out.filter((m, i) => !out[i + 1] || out[i + 1].col - m.col >= 3);
   }, [columns]);
 
   const total = Object.values(days).reduce((a, b) => a + b, 0);

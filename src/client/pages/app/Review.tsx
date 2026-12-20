@@ -6,7 +6,7 @@ import { call, client, errorMessage , rpc} from "@/lib/api";
 import { useTeam } from "@/lib/session";
 import { fetchers, useTeamQuery } from "@/lib/queries";
 import { cn } from "@/lib/cn";
-import { daysLeftLabel, shortDate, weekdayName } from "@/lib/format";
+import { daysLeftLabel, plural, shortDate, weekdayName } from "@/lib/format";
 import { Avatar, Badge, Button, Card, EmptyState, Field, FormError, Input, PageHeader, Skeleton } from "@/components/ui";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
@@ -152,7 +152,7 @@ function PersonCard({ p }: { p: Person }) {
             </p>
           ))}
           {p.missedReports > 0 && <p className="text-danger">{p.missedReports} milestone reports skipped this week</p>}
-          {!p.completed.length && !p.failed.length && !p.approaching.length && !p.missedReports && <p className="text-muted">{p.active.length} active milestones, nothing flagged.</p>}
+          {!p.completed.length && !p.failed.length && !p.approaching.length && !p.missedReports && <p className="text-muted">{plural(p.active.length, "active milestone")}, nothing flagged.</p>}
         </div>
       </div>
       {reports.length > 0 && (

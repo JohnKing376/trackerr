@@ -167,7 +167,7 @@ export function Landing() {
           <H2>A simple system for getting things done.</H2>
           <ol className="mt-14 grid gap-10 lg:grid-cols-3 lg:gap-8">
             {[
-              { t: "Set your milestones", b: "Choose what you want to achieve, describe it and set a deadline. Duration goals end; daily goals keep going.", v: <DemoMilestones /> },
+              { t: "Set your milestones", b: "Choose what you want to achieve, describe it and set a deadline. Duration goals end; daily goals keep going.", v: <DemoMilestones single /> },
               { t: "Show up and report", b: "Every weekday, write a short update on what you did. You have until 08:00 the next morning.", v: <DemoReportModal /> },
               { t: "Grow together", b: "Teammates see your progress and encourage you. On weekends, the team reviews the week together.", v: <DemoLeaderboard /> },
             ].map((s, i) => (
@@ -226,8 +226,8 @@ export function Landing() {
               { t: "Friendly competition", b: "Ranked by days reported, with streaks beside them. The weekly board resets on Monday so newcomers can win.", v: <DemoLeaderboard />, url: "trackerr.app/app/team/leaderboard" },
               { t: "A year of showing up", b: "Every report you write fills in a square. Built from your real reports, never made up.", v: <DemoGraph />, url: "trackerr.app/app/profile" },
             ].map((s, i) => (
-              <div key={s.t} className="grid items-center gap-8 lg:grid-cols-[5fr_7fr] lg:gap-14">
-                <div className={cn(i % 2 === 1 && "lg:order-2")}>
+              <div key={s.t} className={cn("grid items-center gap-8 lg:gap-14", i === 0 ? "lg:grid-cols-1" : "lg:grid-cols-[5fr_7fr]")}>
+                <div className={cn(i % 2 === 1 && "lg:order-2", i === 0 && "max-w-xl")}>
                   <h3 className="text-[24px] font-semibold tracking-tight">{s.t}</h3>
                   <p className="mt-3 text-[16px] leading-relaxed text-muted">{s.b}</p>
                 </div>
