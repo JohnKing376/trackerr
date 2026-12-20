@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Flag, HandHeart, MessageCircleQuestion, PartyPopper, ThumbsUp, CornerDownRight } from "lucide-react";
+import { Flag, HandHeart, MessageCircleQuestion, PartyPopper, ThumbsUp, CornerDownRight, Trash2 } from "lucide-react";
 import { call, client, errorMessage , rpc} from "@/lib/api";
 import { useMe, useTeam } from "@/lib/session";
 import type { ReportThread } from "@/lib/queries";
 import { cn } from "@/lib/cn";
 import { longDate, relativeTime } from "@/lib/format";
 import { Avatar, Badge, Button, Field, Textarea, FormError } from "./ui";
-import { Modal } from "./ui/Modal";
+import { ConfirmDialog, Modal } from "./ui/Modal";
 import { useToast } from "./ui/Toast";
 
 const REACTIONS = [
@@ -26,6 +26,7 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [flagOpen, setFlagOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const isMine = me?.id === report.userId;
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["team", teamId] });
@@ -51,6 +52,18 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
       refresh();
     },
     onError: (e) => toast(errorMessage(e), "error"),
+  });
+  const del = useMutation({
+    mutationFn: () => call(client.teams[":teamId"].reports[":reportId"].$delete({ param: { teamId, reportId: report.id } })),
+    onSuccess: () => {
+      setConfirmDelete(false);
+      toast("Entry deleted.");
+      refresh();
+    },
+    onError: (e) => {
+      setConfirmDelete(false);
+      toast(errorMessage(e), "error");
+    },
   });
 
   const composer = (placeholder: string) => (
@@ -90,7 +103,7 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
             <span className="font-medium text-ink">{report.authorName}</span>
             <span className="text-muted">reported on</span>
             {report.milestoneId ? (
-              <Link to={`/app/milestones/${report.milestoneId}`} className="font-medium text-brand-ink hover:underline">
+              <Link to={`/app/milestones/${report.milestoneId}`} className="min-w-0 break-words font-medium text-brand-ink hover:underline">
                 {report.milestoneName}
               </Link>
             ) : (
@@ -101,7 +114,7 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
             {longDate(report.reportDate)} <span aria-hidden>/</span> {relativeTime(report.createdAt)}
             {report.updatedAt && <span> (edited)</span>}
           </p>
-          <p className={cn("mt-2 whitespace-pre-wrap text-[14.5px] leading-relaxed text-ink", compact && "line-clamp-3")}>{report.body}</p>
+          <p className={cn("mt-2 whitespace-pre-wrap break-words text-[14.5px] leading-relaxed text-ink", compact && "line-clamp-3")}>{report.body}</p>
 
           {!compact && (
             <>
@@ -148,6 +161,16 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
                     </button>
                   </>
                 )}
+                {isMine && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="ml-auto inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs text-faint hover:bg-surface-2 hover:text-danger"
+                    title="Delete this entry"
+                  >
+                    <Trash2 className="size-3.5" /> <span className="sr-only sm:not-sr-only">Delete</span>
+                  </button>
+                )}
               </div>
               {asking && !replyTo && composer(`What would you like to ask ${report.authorName.split(" ")[0]}?`)}
 
@@ -159,7 +182,7 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
                         <Avatar name={q.authorName} size={22} />
                         <div className="min-w-0 text-sm">
                           <span className="font-medium">{q.authorName}</span> <span className="text-muted">asked</span>
-                          <p className="text-ink">{q.body}</p>
+                          <p className="break-words text-ink">{q.body}</p>
                         </div>
                       </div>
                       {q.replies.map((r) => (
@@ -167,7 +190,7 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
                           <CornerDownRight className="mt-1 size-3.5 shrink-0 text-faint" />
                           <div className="min-w-0 text-sm">
                             <span className="font-medium">{r.authorName}</span>
-                            <p className="text-ink">{r.body}</p>
+                            <p className="break-words text-ink">{r.body}</p>
                           </div>
                         </div>
                       ))}
@@ -194,6 +217,16 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
         </div>
       </div>
       <FlagDialog open={flagOpen} onClose={() => setFlagOpen(false)} reportId={report.id} author={report.authorName} />
+      <ConfirmDialog
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={() => del.mutate()}
+        loading={del.isPending}
+        tone="danger"
+        title="Delete this entry?"
+        body="This permanently deletes the entry along with its reactions and questions. It can't be undone."
+        confirmLabel="Delete entry"
+      />
     </article>
   );
 }

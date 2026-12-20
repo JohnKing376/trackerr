@@ -144,6 +144,12 @@ export const milestones = new Hono<AppEnv>()
     await c.var.db.update(schema.milestones).set(input).where(eq(schema.milestones.id, m.id));
     return c.json({ ok: true });
   })
+  /** Deletes the milestone; events, reports, reactions, comments and flags go with it (FK cascade). */
+  .delete("/:teamId/milestones/:id", async (c) => {
+    const m = await ownMilestone(c, c.req.param("id"));
+    await c.var.db.delete(schema.milestones).where(eq(schema.milestones.id, m.id));
+    return c.json({ ok: true });
+  })
   .post("/:teamId/milestones/:id/extend", async (c) => {
     const m = await ownMilestone(c, c.req.param("id"));
     const { endDate } = await body(c, z.object({ endDate: day }));
@@ -198,4 +204,3 @@ export const milestones = new Hono<AppEnv>()
     await notifyTeam(c.var.db, m.teamId, m.userId, "milestone_completed", { milestoneId: m.id, name: m.name, owner: c.var.user.name });
     return c.json({ ok: true });
   });
-

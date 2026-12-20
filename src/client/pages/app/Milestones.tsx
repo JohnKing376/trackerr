@@ -47,7 +47,7 @@ export default function Milestones() {
         ]}
       />
       {q.isLoading ? (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-36" />
           ))}
@@ -68,18 +68,19 @@ export default function Milestones() {
           />
         </Card>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        // grid-cols-1 = minmax(0,1fr): without it the implicit column grows to fit the longest unbroken string.
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {list.map((m) => {
             const pct = m.totalWeekdays ? (m.reportCount / m.totalWeekdays) * 100 : m.elapsedWeekdays ? (m.reportCount / m.elapsedWeekdays) * 100 : 0;
             const left = m.endDate && todayDate ? daysBetween(todayDate, m.endDate) : null;
             return (
-              <li key={m.id}>
-                <Link to={`/app/milestones/${m.id}`} className="block h-full rounded-lg border border-line bg-surface p-4 transition-colors hover:border-line-strong">
+              <li key={m.id} className="min-w-0">
+                <Link to={`/app/milestones/${m.id}`} className="block h-full min-w-0 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-line-strong">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h2 className="truncate font-medium">{m.name}</h2>
                       <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
-                        {m.type === "daily" ? <Repeat className="size-3.5" /> : <CalendarRange className="size-3.5" />}
+                        {m.type === "daily" ? <Repeat className="size-3.5 shrink-0" /> : <CalendarRange className="size-3.5 shrink-0" />}
                         {m.type === "daily" ? (
                           <>Daily since <span className="font-mono tabular">{shortDate(m.startDate)}</span></>
                         ) : (
@@ -92,7 +93,7 @@ export default function Milestones() {
                     </div>
                     <MilestoneStatus status={m.status} />
                   </div>
-                  {m.description && <p className="mt-2 line-clamp-2 text-sm text-muted">{m.description}</p>}
+                  {m.description && <p className="mt-2 line-clamp-2 break-words text-sm text-muted">{m.description}</p>}
                   <div className="mt-4">
                     <div className="mb-1.5 flex justify-between text-xs text-muted">
                       <span>

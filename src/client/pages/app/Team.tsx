@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, Lock, Plus, Share2, Unlock } from "lucide-react";
+import { Check, Copy, Lock, Plus, Share2, Trash2, Unlock } from "lucide-react";
 import { call, client, errorMessage , rpc} from "@/lib/api";
 import { useMe, useTeam } from "@/lib/session";
 import { fetchers, useTeamQuery } from "@/lib/queries";
@@ -29,6 +29,7 @@ export default function Team() {
       <Invites />
       <Members />
       <TeamSettings />
+      <DangerZone />
     </div>
   );
 }
@@ -331,6 +332,62 @@ function TeamSettings() {
           </Button>
         </div>
       </form>
+    </Card>
+  );
+}
+
+/** Deletes the whole team for everyone. Name must be typed to confirm. */
+function DangerZone() {
+  const { teamId, team } = useTeam();
+  const qc = useQueryClient();
+  const nav = useNavigate();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const del = useMutation({
+    mutationFn: () => call(client.teams[":teamId"].$delete({ param: { teamId } })),
+    onSuccess: async () => {
+      // Refresh the team list first so the provider falls back to the next team (or onboarding if none left).
+      await qc.refetchQueries({ queryKey: ["me"] });
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] === "team" && q.queryKey[1] === teamId });
+      toast("Team deleted.");
+      nav("/app/dashboard", { replace: true });
+    },
+  });
+  const close = () => {
+    setOpen(false);
+    setTyped("");
+  };
+  return (
+    <Card as="section" className="border-danger/30 p-5">
+      <h2 className="text-[15px] font-semibold text-danger">Delete team</h2>
+      <p className="mt-1 max-w-2xl break-words text-sm text-muted">
+        Permanently deletes <strong className="text-ink">{team?.name}</strong> for everyone: its invitation links, and every member's milestones and entries in it. This can't be undone.
+      </p>
+      <Button variant="danger" className="mt-4" onClick={() => setOpen(true)}>
+        <Trash2 className="size-4" /> Delete team
+      </Button>
+      <Modal
+        open={open}
+        onClose={close}
+        title="Delete this team?"
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={close}>
+              Cancel
+            </Button>
+            <Button variant="danger" loading={del.isPending} disabled={typed !== team?.name} onClick={() => del.mutate()}>
+              Delete team
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <FormError message={del.error ? errorMessage(del.error) : null} />
+          <Field label={`Type "${team?.name}" to confirm`}>{(p) => <Input {...p} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />}</Field>
+        </div>
+      </Modal>
     </Card>
   );
 }

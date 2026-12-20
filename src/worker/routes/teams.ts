@@ -75,8 +75,23 @@ export const teams = new Hono<AppEnv>()
     await c.var.db.update(schema.teams).set(input).where(eq(schema.teams.id, c.var.team.id));
     return c.json({ ok: true });
   })
+  /** Admin deletes the whole team; members, invites, milestones, reports etc. cascade. */
+  .delete("/:teamId", requireMember, requireAdmin, async (c) => {
+    await c.var.db.delete(schema.teams).where(eq(schema.teams.id, c.var.team.id));
+    return c.json({ ok: true });
+  })
+  /** Wipes the caller's own milestones and entries (incl. free-form) in this team. */
+  .delete("/:teamId/my-data", requireMember, async (c) => {
+    const teamId = c.var.team.id;
+    const userId = c.var.user.id;
+    await c.var.db.batch([
+      c.var.db.delete(schema.reports).where(and(eq(schema.reports.teamId, teamId), eq(schema.reports.userId, userId))),
+      c.var.db.delete(schema.milestones).where(and(eq(schema.milestones.teamId, teamId), eq(schema.milestones.userId, userId))),
+    ]);
+    return c.json({ ok: true });
+  })
 
-  // ── Invitations (admin) ─────────────────────────────────────────────
+  // ── Invitations (admin) ───────────────────────────────────────────
   .get("/:teamId/invites", requireMember, requireAdmin, async (c) => {
     const rows = await c.var.db
       .select()
@@ -130,7 +145,7 @@ export const teams = new Hono<AppEnv>()
     return c.json({ ok: true });
   })
 
-  // ── Members (admin) ────────────────────────────────────────────────
+  // ── Members (admin) ─────────────────────────────────────────────
   .delete("/:teamId/members/:userId/lockout", requireMember, requireAdmin, async (c) => {
     await c.var.db
       .update(schema.teamMembers)
