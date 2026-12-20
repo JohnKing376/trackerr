@@ -1,7 +1,7 @@
 import { Hono } from "hono";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { isValidDay } from "@shared/dates";
+import { addDays, isValidDay, weekdaysBetween } from "@shared/dates";
 import type { AppEnv } from "../env";
 import { schema } from "../db/client";
 import { newId } from "../lib/crypto";
@@ -52,7 +52,24 @@ export const milestones = new Hono<AppEnv>()
       .from(schema.milestones)
       .where(and(eq(schema.milestones.teamId, c.var.team.id), eq(schema.milestones.userId, userId)))
       .orderBy(asc(schema.milestones.status), desc(schema.milestones.createdAt));
-    return c.json(rows);
+    const counts = await c.var.db
+      .select({ milestoneId: schema.reports.milestoneId, n: sql<number>`count(*)` })
+      .from(schema.reports)
+      .where(and(eq(schema.reports.teamId, c.var.team.id), eq(schema.reports.userId, userId)))
+      .groupBy(schema.reports.milestoneId);
+    const byId = new Map(counts.map((x) => [x.milestoneId, Number(x.n)]));
+    const today = nowFor(c.var.team, c.var.user, c.var.now).date;
+    return c.json(
+      rows.map((m) => {
+        const end = m.status === "completed" ? m.completedOn : m.status === "failed" ? addDays(m.failedOn!, -1) : m.endDate;
+        return {
+          ...m,
+          reportCount: byId.get(m.id) ?? 0,
+          totalWeekdays: m.type === "duration" && m.endDate ? weekdaysBetween(m.startDate, m.endDate) : null,
+          elapsedWeekdays: weekdaysBetween(m.startDate, end && end < today ? end : today),
+        };
+      }),
+    );
   })
   .post("/:teamId/milestones", async (c) => {
     const input = await body(c, createSchema);

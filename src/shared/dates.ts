@@ -90,3 +90,11 @@ export function isValidTimeZone(tz: string): boolean {
     return false;
   }
 }
+
+/** Number of weekdays from `from` to `to`, inclusive. */
+export function weekdaysBetween(from: Day, to: Day): number {
+  if (to < from) return 0;
+  let n = 0;
+  for (let d = from; d <= to; d = addDays(d, 1)) if (isWeekday(d)) n++;
+  return n;
+}
