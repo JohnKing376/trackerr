@@ -11,7 +11,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply trackerr --local",
     "db:migrate:remote": "wrangler d1 migrations apply trackerr --remote",
-    "db:seed:local": "bun run scripts/seed.ts --local",
+    "db:seed:local": "bun run scripts/seed.ts",
+    "test:e2e": "bun run scripts/e2e.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "deploy": "vite build && wrangler d1 migrations apply trackerr --remote && wrangler deploy"
