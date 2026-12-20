@@ -154,3 +154,4 @@ check("outsider can't see milestones", r.status === 404, r);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
+export {};
