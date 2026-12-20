@@ -6,7 +6,7 @@ import { isValidTimeZone, localNow } from "@shared/dates";
 import type { AppEnv } from "../env";
 import { schema } from "../db/client";
 import { newId, randomToken } from "../lib/crypto";
-import { body, forbidden, notFound } from "../lib/http";
+import { appUrl, body, forbidden, notFound } from "../lib/http";
 import { requireAdmin, requireMember } from "../middleware/auth";
 import { nowFor } from "../services/time";
 import { teamMemberStats } from "../services/stats";
@@ -87,7 +87,7 @@ export const teams = new Hono<AppEnv>()
     return c.json(
       rows.map((r) => ({
         ...r,
-        url: `${c.env.APP_URL}/invite/${r.token}`,
+        url: `${appUrl(c)}/invite/${r.token}`,
         status: r.revokedAt
           ? "revoked"
           : r.expiresAt && r.expiresAt.getTime() < now
@@ -118,7 +118,7 @@ export const teams = new Hono<AppEnv>()
       expiresAt: input.expiresInDays ? new Date(Date.now() + input.expiresInDays * 86_400_000) : null,
       maxUses: input.maxUses ?? null,
     });
-    return c.json({ id, token, url: `${c.env.APP_URL}/invite/${token}` }, 201);
+    return c.json({ id, token, url: `${appUrl(c)}/invite/${token}` }, 201);
   })
   .delete("/:teamId/invites/:inviteId", requireMember, requireAdmin, async (c) => {
     const res = await c.var.db

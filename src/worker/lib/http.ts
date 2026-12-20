@@ -30,3 +30,10 @@ export async function body<T extends z.ZodType>(c: Context, schema: T): Promise<
   }
   return parsed.data;
 }
+
+/** Public base URL for links we hand out. Falls back to the request's origin. */
+export function appUrl(c: Context): string {
+  const configured = (c.env as { APP_URL?: string }).APP_URL;
+  if (configured && !configured.includes("example")) return configured.replace(/\/$/, "");
+  return new URL(c.req.url).origin;
+}

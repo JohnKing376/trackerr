@@ -157,7 +157,7 @@ export const feed = new Hono<AppEnv>()
       await c.var.db.delete(schema.reactions).where(key);
       return c.json({ reacted: false });
     }
-    await c.var.db.insert(schema.reactions).values({ reportId: r.id, userId: c.var.user.id, kind });
+    await c.var.db.insert(schema.reactions).values({ reportId: r.id, userId: c.var.user.id, kind, createdAt: c.var.now });
     if (r.userId !== c.var.user.id) {
       await notifyUsers(c.var.db, [r.userId], c.var.team.id, "reaction", {
         reportId: r.id,
@@ -185,7 +185,7 @@ export const feed = new Hono<AppEnv>()
       parentAuthor = parent.userId;
     }
     const id = newId();
-    await c.var.db.insert(schema.comments).values({ id, reportId: r.id, userId: c.var.user.id, parentId: input.parentId ?? null, body: input.body });
+    await c.var.db.insert(schema.comments).values({ id, reportId: r.id, userId: c.var.user.id, parentId: input.parentId ?? null, body: input.body, createdAt: c.var.now });
     const notify = new Set<string>();
     if (r.userId !== c.var.user.id) notify.add(r.userId);
     if (parentAuthor && parentAuthor !== c.var.user.id) notify.add(parentAuthor);
@@ -206,7 +206,7 @@ export const feed = new Hono<AppEnv>()
       .where(and(eq(schema.flags.reportId, r.id), eq(schema.flags.flaggedBy, c.var.user.id), eq(schema.flags.status, "open")))
       .get();
     if (open) throw conflict("You've already flagged this report.");
-    await c.var.db.insert(schema.flags).values({ id: newId(), teamId: c.var.team.id, reportId: r.id, flaggedBy: c.var.user.id, reason });
+    await c.var.db.insert(schema.flags).values({ id: newId(), teamId: c.var.team.id, reportId: r.id, flaggedBy: c.var.user.id, reason, createdAt: c.var.now });
     await notifyAdmins(c.var.db, c.var.team.id, "report_flagged", { reportId: r.id, by: c.var.user.name });
     return c.json({ ok: true }, 201);
   });

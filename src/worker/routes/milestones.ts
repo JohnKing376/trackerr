@@ -84,6 +84,7 @@ export const milestones = new Hono<AppEnv>()
     await c.var.db.batch([
       c.var.db.insert(schema.milestones).values({
         id,
+        createdAt: c.var.now,
         teamId: c.var.team.id,
         userId: c.var.user.id,
         name: input.name,
@@ -100,6 +101,7 @@ export const milestones = new Hono<AppEnv>()
         userId: c.var.user.id,
         kind: "created",
         data: { name: input.name, type: input.type, startDate, endDate },
+        createdAt: c.var.now,
       }),
     ]);
     return c.json({ id }, 201);
@@ -154,7 +156,7 @@ export const milestones = new Hono<AppEnv>()
     // Conditional update guards against a double-submit race.
     const updated = await c.var.db
       .update(schema.milestones)
-      .set({ endDate, extendedAt: new Date() })
+      .set({ endDate, extendedAt: c.var.now })
       .where(and(eq(schema.milestones.id, m.id), eq(schema.milestones.status, "active")))
       .returning({ id: schema.milestones.id });
     if (!updated.length) throw conflict("This milestone can't be extended right now.");
@@ -165,6 +167,7 @@ export const milestones = new Hono<AppEnv>()
       userId: m.userId,
       kind: "extended",
       data: { from: m.endDate, to: endDate },
+      createdAt: c.var.now,
     });
     await notifyTeam(c.var.db, m.teamId, m.userId, "milestone_extended", {
       milestoneId: m.id,
@@ -190,6 +193,7 @@ export const milestones = new Hono<AppEnv>()
       userId: m.userId,
       kind: "completed",
       data: { on: today },
+      createdAt: c.var.now,
     });
     await notifyTeam(c.var.db, m.teamId, m.userId, "milestone_completed", { milestoneId: m.id, name: m.name, owner: c.var.user.name });
     return c.json({ ok: true });

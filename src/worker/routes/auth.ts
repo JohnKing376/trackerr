@@ -5,7 +5,7 @@ import { rules } from "@shared/config";
 import type { AppEnv } from "../env";
 import { schema } from "../db/client";
 import { hashPassword, newId, randomToken, sha256, verifyPassword } from "../lib/crypto";
-import { ApiError, badRequest, body, conflict, forbidden, unauthorized } from "../lib/http";
+import { ApiError, appUrl, badRequest, body, conflict, forbidden, unauthorized } from "../lib/http";
 import { endSession, loadUser, requireUser, startSession } from "../middleware/auth";
 import { sendPasswordResetEmail, emailConfigured } from "../services/email";
 
@@ -115,7 +115,7 @@ export const auth = new Hono<AppEnv>()
         userId: user.id,
         expiresAt: new Date(Date.now() + 60 * 60 * 1000),
       });
-      const url = `${c.env.APP_URL}/reset-password?token=${encodeURIComponent(token)}`;
+      const url = `${appUrl(c)}/reset-password?token=${encodeURIComponent(token)}`;
       if (emailConfigured(c.env)) await sendPasswordResetEmail(c.env, user.email, user.name, url);
       else devResetUrl = url; // development only — never returned in production
     }

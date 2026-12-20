@@ -98,7 +98,7 @@ export const reports = new Hono<AppEnv>()
       .get();
 
     if (existing) {
-      await c.var.db.update(schema.reports).set({ body: input.body, updatedAt: new Date() }).where(eq(schema.reports.id, existing.id));
+      await c.var.db.update(schema.reports).set({ body: input.body, updatedAt: c.var.now }).where(eq(schema.reports.id, existing.id));
       return c.json({ id: existing.id, created: false });
     }
     const id = newId();
@@ -110,6 +110,7 @@ export const reports = new Hono<AppEnv>()
         milestoneId: input.milestoneId,
         reportDate: input.date,
         body: input.body,
+        createdAt: c.var.now,
       });
     } catch (e) {
       if (String(e).includes("UNIQUE")) throw new ApiError(409, "duplicate", "You've already reported on this for that day.");

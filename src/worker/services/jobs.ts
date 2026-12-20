@@ -45,6 +45,7 @@ export async function failOverdueMilestones(db: DB, at = new Date()) {
         userId: m.userId,
         kind: "failed",
         data: { deadline: m.endDate, failedOn },
+        createdAt: at,
       });
       await notifyTeam(db, m.teamId, null, "milestone_failed", {
         milestoneId: m.id,
