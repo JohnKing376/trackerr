@@ -1,0 +1,114 @@
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { CalendarRange, Plus, Repeat, Target } from "lucide-react";
+import { fetchers, useTeamQuery } from "@/lib/queries";
+import { daysLeftLabel, plural, shortDate } from "@/lib/format";
+import { Badge, Button, Card, EmptyState, PageHeader, ProgressBar, Skeleton, Tabs } from "@/components/ui";
+import { MilestoneModal } from "@/components/MilestoneModal";
+import { MilestoneStatus } from "@/components/MilestoneStatus";
+import { daysBetween } from "@shared/dates";
+
+type Filter = "active" | "completed" | "failed";
+
+export default function Milestones() {
+  const [params, setParams] = useSearchParams();
+  const [open, setOpen] = useState(params.get("new") === "1");
+  const [filter, setFilter] = useState<Filter>("active");
+  const q = useTeamQuery(["milestones", "me"], (t) => fetchers.milestones(t));
+  const today = useTeamQuery(["today"], fetchers.today);
+  useEffect(() => {
+    if (params.get("new")) setParams({}, { replace: true });
+  }, [params, setParams]);
+
+  const list = (q.data ?? []).filter((m) => m.status === filter);
+  const counts = { active: 0, completed: 0, failed: 0 };
+  for (const m of q.data ?? []) counts[m.status]++;
+  const todayDate = today.data?.now.date;
+
+  return (
+    <div>
+      <PageHeader
+        title="My milestones"
+        description="Goals you've set for yourself in this team. Only you can report on them."
+        actions={
+          <Button onClick={() => setOpen(true)}>
+            <Plus className="size-4" /> New milestone
+          </Button>
+        }
+      />
+      <Tabs
+        value={filter}
+        onChange={setFilter}
+        className="mb-4"
+        items={[
+          { value: "active", label: `Active ${counts.active || ""}` },
+          { value: "completed", label: `Completed ${counts.completed || ""}` },
+          { value: "failed", label: `Failed ${counts.failed || ""}` },
+        ]}
+      />
+      {q.isLoading ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-36" />
+          ))}
+        </div>
+      ) : !list.length ? (
+        <Card>
+          <EmptyState
+            icon={<Target className="size-6" />}
+            title={filter === "active" ? "You haven't set any milestones yet" : `No ${filter} milestones`}
+            body={filter === "active" ? "Start by defining something you want to accomplish." : undefined}
+            action={
+              filter === "active" && (
+                <Button onClick={() => setOpen(true)}>
+                  <Plus className="size-4" /> New milestone
+                </Button>
+              )
+            }
+          />
+        </Card>
+      ) : (
+        <ul className="grid gap-3 md:grid-cols-2">
+          {list.map((m) => {
+            const pct = m.totalWeekdays ? (m.reportCount / m.totalWeekdays) * 100 : m.elapsedWeekdays ? (m.reportCount / m.elapsedWeekdays) * 100 : 0;
+            const left = m.endDate && todayDate ? daysBetween(todayDate, m.endDate) : null;
+            return (
+              <li key={m.id}>
+                <Link to={`/app/milestones/${m.id}`} className="block h-full rounded-lg border border-line bg-surface p-4 transition-colors hover:border-line-strong">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="truncate font-medium">{m.name}</h2>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+                        {m.type === "daily" ? <Repeat className="size-3.5" /> : <CalendarRange className="size-3.5" />}
+                        {m.type === "daily" ? (
+                          <>Daily since <span className="font-mono tabular">{shortDate(m.startDate)}</span></>
+                        ) : (
+                          <span className="font-mono tabular">
+                            {shortDate(m.startDate)} – {shortDate(m.endDate)}
+                          </span>
+                        )}
+                        {m.extendedAt && <Badge className="ml-1">Extended</Badge>}
+                      </p>
+                    </div>
+                    <MilestoneStatus status={m.status} />
+                  </div>
+                  {m.description && <p className="mt-2 line-clamp-2 text-sm text-muted">{m.description}</p>}
+                  <div className="mt-4">
+                    <div className="mb-1.5 flex justify-between text-xs text-muted">
+                      <span>
+                        {m.totalWeekdays ? `Reported ${m.reportCount} of ${m.totalWeekdays} weekdays` : `${plural(m.reportCount, "report")} on ${plural(m.elapsedWeekdays, "weekday")}`}
+                      </span>
+                      {m.status === "active" && left !== null && <span className={left <= 3 ? "font-medium text-amber-600 dark:text-warning" : ""}>{daysLeftLabel(left)}</span>}
+                    </div>
+                    <ProgressBar value={pct} tone={m.status === "failed" ? "danger" : m.status === "completed" ? "success" : "brand"} label={`${m.name} progress`} />
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <MilestoneModal open={open} onClose={() => setOpen(false)} />
+    </div>
+  );
+}
