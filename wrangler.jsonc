@@ -14,8 +14,8 @@
     {
       "binding": "DB",
       "database_name": "trackerr",
-      // Replace with the id printed by `bunx wrangler d1 create trackerr`
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // From `bunx wrangler d1 create trackerr`
+      "database_id": "2c534a72-96a3-4057-b7f4-3e54e73043dd",
       "migrations_dir": "migrations"
     }
   ],
