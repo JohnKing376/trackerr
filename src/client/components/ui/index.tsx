@@ -2,7 +2,7 @@ import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes,
 import { Link, type LinkProps } from "react-router-dom";
 import { cn } from "@/lib/cn";
 
-// ── Button ────────────────────────────────────────────────────────────
+// ── Button ───────────────────────────────────────────────────────────────────────
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 const variants: Record<Variant, string> = {
@@ -49,7 +49,7 @@ export function Spinner({ className }: { className?: string }) {
   );
 }
 
-// ── Form controls ─────────────────────────────────────────────────────
+// ── Form controls ───────────────────────────────────────────────────────────
 const control =
   "w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-faint transition-colors focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15 disabled:opacity-60 aria-[invalid=true]:border-danger";
 
@@ -103,7 +103,7 @@ export function FormError({ message }: { message?: string | null }) {
   );
 }
 
-// ── Display ───────────────────────────────────────────────────────────
+// ── Display ─────────────────────────────────────────────────────────────────────────
 type Tone = "neutral" | "brand" | "success" | "warning" | "danger";
 const tones: Record<Tone, string> = {
   neutral: "bg-surface-2 text-muted border-line",
@@ -227,17 +227,21 @@ export function PageHeader({ title, description, actions, crumbs }: { title: str
     <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {crumbs && (
-          <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1.5 text-[13px] text-muted">
+          <nav aria-label="Breadcrumb" className="mb-1.5 flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
             {crumbs.map((c, i) => (
-              <span key={i} className="flex items-center gap-1.5">
+              <span key={i} className="flex min-w-0 items-center gap-1.5">
                 {i > 0 && <span className="text-faint">/</span>}
-                {c.to ? <Link to={c.to} className="hover:text-ink">{c.label}</Link> : <span className="text-ink">{c.label}</span>}
+                {c.to ? (
+                  <Link to={c.to} className="block max-w-[14rem] truncate hover:text-ink sm:max-w-md">{c.label}</Link>
+                ) : (
+                  <span className="block max-w-[14rem] truncate text-ink sm:max-w-md">{c.label}</span>
+                )}
               </span>
             ))}
           </nav>
         )}
-        <h1 className="text-[22px] font-semibold tracking-tight text-ink">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+        <h1 className="break-words text-[22px] font-semibold tracking-tight text-ink">{title}</h1>
+        {description && <p className="mt-1 break-words text-sm text-muted">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </header>
