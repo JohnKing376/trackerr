@@ -1,0 +1,43 @@
+{
+  "name": "trackerr",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun run build:client --watch & wrangler dev",
+    "dev:client": "vite",
+    "dev:api": "wrangler dev",
+    "build": "vite build",
+    "build:client": "vite build",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply trackerr --local",
+    "db:migrate:remote": "wrangler d1 migrations apply trackerr --remote",
+    "db:seed:local": "bun run scripts/seed.ts --local",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "deploy": "vite build && wrangler d1 migrations apply trackerr --remote && wrangler deploy"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.9",
+    "clsx": "^2.1.1",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/bun": "^1.5.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "drizzle-kit": "^0.31.11",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "wrangler": "^4.176.0"
+  }
+}
