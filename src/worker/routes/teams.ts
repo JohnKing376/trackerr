@@ -47,14 +47,14 @@ export const teams = new Hono<AppEnv>()
         teamId: id,
         userId: c.var.user.id,
         role: "admin",
-        joinedOn: localNow(new Date(), tz).date,
+        joinedOn: localNow(c.var.now, tz).date,
       }),
     ]);
     return c.json({ id }, 201);
   })
   .get("/:teamId", requireMember, async (c) => {
     const team = await c.var.db.select().from(schema.teams).where(eq(schema.teams.id, c.var.team.id)).get();
-    const now = nowFor(c.var.team, c.var.user);
+    const now = nowFor(c.var.team, c.var.user, c.var.now);
     const members = await teamMemberStats(c.var.db, c.var.team.id, now);
     return c.json({
       team: { ...team, role: c.var.team.role },

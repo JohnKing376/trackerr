@@ -38,5 +38,7 @@ export type AppEnv = {
     db: DB;
     user: SessionUser;
     team: TeamContext;
+    /** Request time. Overridable with the x-debug-now header in development only. */
+    now: Date;
   };
 };

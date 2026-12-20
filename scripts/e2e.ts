@@ -1,0 +1,156 @@
+/**
+ * End-to-end check of the main workflows against a running dev server.
+ *   bunx wrangler dev   (with APP_ENV=development in .dev.vars)
+ *   bun run scripts/e2e.ts
+ * Uses the x-debug-now header (development only) to move the clock.
+ */
+const BASE = process.env.BASE_URL ?? "http://localhost:8787";
+const stamp = Date.now();
+
+class Client {
+  cookie = "";
+  constructor(public label: string) {}
+  async req(method: string, path: string, body?: unknown, at?: string) {
+    const res = await fetch(BASE + "/api" + path, {
+      method,
+      headers: {
+        "content-type": "application/json",
+        cookie: this.cookie,
+        ...(at ? { "x-debug-now": at } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const set = res.headers.get("set-cookie");
+    if (set) this.cookie = set.split(";")[0];
+    const json = await res.json().catch(() => null);
+    return { status: res.status, json: json as any };
+  }
+}
+
+let passed = 0;
+let failed = 0;
+function check(name: string, cond: boolean, extra?: unknown) {
+  if (cond) passed++;
+  else failed++;
+  console.log(`${cond ? "✓" : "✗"} ${name}${cond ? "" : "  → " + JSON.stringify(extra)}`);
+}
+
+// Lagos is UTC+1. Monday 2026-12-21.
+const MON_10 = "2026-12-21T09:00:00Z";
+const TUE_07 = "2026-12-22T06:00:00Z";
+const TUE_09 = "2026-12-22T08:00:00Z";
+const NEXT_MON = "2026-12-28T09:00:00Z";
+const AFTER_DEADLINE = "2026-12-31T09:00:00Z";
+
+const admin = new Client("admin");
+const member = new Client("member");
+const outsider = new Client("outsider");
+
+let r = await admin.req("POST", "/auth/signup", { name: "Ada Admin", email: `ada${stamp}@test.dev`, password: "password123" }, MON_10);
+check("admin signs up", r.status === 201 && r.json.user.canCreateTeams, r);
+
+r = await admin.req("POST", "/teams", { name: "Learn", description: "Study group", timezone: "Africa/Lagos" }, MON_10);
+check("admin creates team", r.status === 201, r);
+const teamId = r.json.id;
+
+r = await admin.req("POST", `/teams/${teamId}/invites`, { label: "Group chat" }, MON_10);
+check("admin creates invite link", r.status === 201 && r.json.url.includes("/invite/"), r);
+const token = r.json.token;
+
+r = await member.req("GET", `/invites/${token}`);
+check("invite validates for a visitor", r.status === 200 && r.json.team.name === "Learn", r);
+
+r = await member.req("POST", `/invites/${token}/signup`, { name: "Bayo Member", email: `bayo${stamp}@test.dev`, password: "password123" }, MON_10);
+check("member joins through invite", r.status === 201 && r.json.teamId === teamId, r);
+const memberId = r.json.user.id;
+
+r = await member.req("POST", "/teams", { name: "Nope" });
+check("invited member can't create teams", r.status === 403, r);
+
+r = await member.req("POST", `/teams/${teamId}/milestones`, { type: "duration", name: "CSC 335", startDate: "2026-12-21", endDate: "2026-12-24" }, MON_10);
+check("member creates duration milestone", r.status === 201, r);
+const m1 = r.json.id;
+r = await member.req("POST", `/teams/${teamId}/milestones`, { type: "daily", name: "System design" }, MON_10);
+check("member creates daily milestone", r.status === 201, r);
+const m2 = r.json.id;
+
+r = await member.req("GET", `/teams/${teamId}/today`, undefined, MON_10);
+check("today lists both milestones", r.status === 200 && r.json.days[0].milestones.length === 2, r);
+
+r = await member.req("PUT", `/teams/${teamId}/reports`, { date: "2026-12-21", milestoneId: m1, body: "Finished chapter 3 notes." }, MON_10);
+check("member submits report", r.status === 201, r);
+const reportId = r.json.id;
+r = await member.req("PUT", `/teams/${teamId}/reports`, { date: "2026-12-21", milestoneId: m1, body: "Finished chapter 3 and 4 notes." }, MON_10);
+check("resubmitting edits instead of duplicating", r.status === 200 && r.json.id === reportId && r.json.created === false, r);
+
+r = await admin.req("PUT", `/teams/${teamId}/reports`, { date: "2026-12-21", milestoneId: m1, body: "I did it for you" }, MON_10);
+check("admin can't report on member's milestone", r.status === 403, r);
+
+r = await member.req("PUT", `/teams/${teamId}/reports`, { date: "2026-12-26", milestoneId: m1, body: "weekend work" }, MON_10);
+check("no weekend reports", r.status === 400, r);
+
+r = await member.req("PUT", `/teams/${teamId}/reports`, { date: "2026-12-21", milestoneId: m2, body: "Read about load balancers." }, TUE_07);
+check("grace window: Monday still open Tue 07:00", r.status === 201, r);
+r = await member.req("PUT", `/teams/${teamId}/reports`, { date: "2026-12-21", milestoneId: m2, body: "edit after lock" }, TUE_09);
+check("Monday locks at Tue 08:00", r.status === 423, r);
+
+r = await admin.req("POST", `/teams/${teamId}/reports/${reportId}/reactions`, { kind: "celebrate" }, TUE_09);
+check("admin reacts", r.status === 200 && r.json.reacted, r);
+r = await admin.req("POST", `/teams/${teamId}/reports/${reportId}/comments`, { body: "Did you do the exercises too?" }, TUE_09);
+check("admin asks a question", r.status === 201, r);
+const qId = r.json.id;
+r = await member.req("POST", `/teams/${teamId}/reports/${reportId}/comments`, { body: "Yes, all of them.", parentId: qId }, TUE_09);
+check("member replies", r.status === 201, r);
+
+r = await member.req("GET", `/teams/${teamId}/feed`, undefined, TUE_09);
+const item = r.json.items.find((i: any) => i.type === "report" && i.report.id === reportId);
+check("feed shows report with reaction and thread", item?.report.reactions.celebrate.count === 1 && item.report.questions[0].replies.length === 1, r.json);
+
+r = await member.req("POST", `/teams/${teamId}/milestones/${m1}/extend`, { endDate: "2026-12-30" }, TUE_09);
+check("member extends deadline once", r.status === 200, r);
+r = await member.req("POST", `/teams/${teamId}/milestones/${m1}/extend`, { endDate: "2027-01-05" }, TUE_09);
+check("second extension refused", r.status === 409, r);
+
+r = await admin.req("POST", `/teams/${teamId}/reports/${reportId}/flag`, { reason: "Looks like someone else wrote this" }, TUE_09);
+check("report flagged", r.status === 201, r);
+r = await member.req("GET", `/teams/${teamId}/flags`);
+check("members can't see flags", r.status === 403, r);
+r = await admin.req("GET", `/teams/${teamId}/flags`);
+check("admin sees flag", r.status === 200 && r.json.length === 1, r);
+r = await admin.req("POST", `/teams/${teamId}/flags/${r.json[0].flag.id}/lockout`, { userId: memberId }, TUE_09);
+check("admin applies lockout", r.status === 200 && r.json.week === "2026-12-21", r);
+r = await member.req("PUT", `/teams/${teamId}/reports`, { date: "2026-12-22", milestoneId: m1, body: "trying while locked" }, TUE_09);
+check("locked-out member can't report", r.status === 423 && r.json.error.code === "locked_out", r);
+r = await member.req("PUT", `/teams/${teamId}/reports`, { date: "2026-12-28", milestoneId: m1, body: "New week, back at it." }, NEXT_MON);
+check("lockout resets on Monday", r.status === 201, r);
+
+r = await member.req("GET", `/teams/${teamId}/leaderboard`, undefined, NEXT_MON);
+const me = r.json.allTime.find((x: any) => x.isMe);
+check("leaderboard all-time days", me?.allTimeDays === 2 && r.json.thisWeek.find((x: any) => x.isMe).thisWeekDays === 1, r.json);
+
+r = await member.req("GET", `/teams/${teamId}/dashboard`, undefined, NEXT_MON);
+check("dashboard loads with streak", r.status === 200 && r.json.stats.currentStreak === 1, r.json?.stats);
+
+r = await member.req("GET", `/teams/${teamId}/history`, undefined, NEXT_MON);
+const tue = r.json.days.find((d: any) => d.date === "2026-12-22");
+check("history shows skipped milestones", tue?.skipped === 2, tue);
+
+r = await admin.req("GET", `/teams/${teamId}/review?week=2026-12-21`, undefined, NEXT_MON);
+check("weekend review summary", r.status === 200 && r.json.people.length === 2, r);
+
+r = await admin.req("POST", "/dev/cron", undefined, AFTER_DEADLINE);
+check("cron fails overdue milestone", r.status === 200 && r.json.failed >= 1, r);
+r = await member.req("GET", `/teams/${teamId}/milestones/${m1}`);
+check("milestone is Failed after deadline", r.json.milestone.status === "failed", r.json.milestone);
+
+r = await admin.req("GET", "/me/notifications");
+check("admin got notifications", r.status === 200 && r.json.some((n: any) => n.kind === "milestone_failed"), r);
+
+r = await outsider.req("POST", "/auth/signup", { name: "Chi Outsider", email: `chi${stamp}@test.dev`, password: "password123" });
+r = await outsider.req("GET", `/teams/${teamId}`);
+check("outsider can't see the team", r.status === 404, r);
+r = await outsider.req("GET", `/teams/${teamId}/milestones/${m2}`);
+check("outsider can't see milestones", r.status === 404, r);
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

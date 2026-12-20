@@ -20,7 +20,7 @@ export const reports = new Hono<AppEnv>()
   .use("/:teamId/history", requireMember)
   /** What the member can report on right now. */
   .get("/:teamId/today", async (c) => {
-    const now = nowFor(c.var.team, c.var.user);
+    const now = nowFor(c.var.team, c.var.user, c.var.now);
     const days = openDays(now, rules.graceHour);
     const ms = await c.var.db
       .select()
@@ -64,7 +64,7 @@ export const reports = new Hono<AppEnv>()
         body: z.string().trim().min(3, "Write a little about what you did.").max(rules.reportMaxLength),
       }),
     );
-    const now = nowFor(c.var.team, c.var.user);
+    const now = nowFor(c.var.team, c.var.user, c.var.now);
     if (!isWeekday(input.date)) throw badRequest("There are no daily reports on weekends — the weekend review is the check-in.", "weekend");
     if (!isWindowOpen(input.date, now, rules.graceHour)) {
       throw new ApiError(423, "window_closed", `Reports for ${input.date} are locked. Each day stays open until ${String(rules.graceHour).padStart(2, "0")}:00 the next morning.`);
@@ -131,7 +131,7 @@ export const reports = new Hono<AppEnv>()
       .where(and(eq(schema.teamMembers.teamId, c.var.team.id), eq(schema.teamMembers.userId, userId)))
       .get();
     if (!member) throw notFound("Member not found.");
-    const now = nowFor(c.var.team, c.var.user);
+    const now = nowFor(c.var.team, c.var.user, c.var.now);
     const to = c.req.query("to") && isValidDay(c.req.query("to")!) ? c.req.query("to")! : now.date;
     const from = addDays(to, -13);
     const days = (await memberDays(c.var.db, c.var.team.id, [userId], from, to, now)).get(userId) ?? [];

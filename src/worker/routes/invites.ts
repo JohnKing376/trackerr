@@ -24,7 +24,7 @@ async function findValidInvite(db: DB, token: string) {
   return row;
 }
 
-async function join(db: DB, inviteId: string, teamId: string, teamTz: string, userId: string, userName: string) {
+async function join(db: DB, inviteId: string, teamId: string, teamTz: string, userId: string, userName: string, at: Date) {
   const existing = await db
     .select({ role: schema.teamMembers.role })
     .from(schema.teamMembers)
@@ -32,7 +32,7 @@ async function join(db: DB, inviteId: string, teamId: string, teamTz: string, us
     .get();
   if (existing) return false;
   await db.batch([
-    db.insert(schema.teamMembers).values({ teamId, userId, role: "member", joinedOn: localNow(new Date(), teamTz).date }),
+    db.insert(schema.teamMembers).values({ teamId, userId, role: "member", joinedOn: localNow(at, teamTz).date }),
     db.update(schema.invites).set({ uses: sql`${schema.invites.uses} + 1` }).where(eq(schema.invites.id, inviteId)),
   ]);
   await notifyTeam(db, teamId, userId, "member_joined", { userId, name: userName });
@@ -59,7 +59,7 @@ export const invites = new Hono<AppEnv>()
   })
   .post("/:token/accept", requireUser, async (c) => {
     const row = await findValidInvite(c.var.db, c.req.param("token"));
-    await join(c.var.db, row.invite.id, row.invite.teamId, row.teamTz, c.var.user.id, c.var.user.name);
+    await join(c.var.db, row.invite.id, row.invite.teamId, row.teamTz, c.var.user.id, c.var.user.name, c.var.now);
     return c.json({ teamId: row.invite.teamId });
   })
   .post("/:token/signup", async (c) => {
@@ -67,7 +67,7 @@ export const invites = new Hono<AppEnv>()
     const input = await body(c, z.object({ name, email, password }));
     // Invite sign-ups are members: they can't create teams.
     const userId = await createUser(c, { ...input, canCreateTeams: false });
-    await join(c.var.db, row.invite.id, row.invite.teamId, row.teamTz, userId, input.name);
+    await join(c.var.db, row.invite.id, row.invite.teamId, row.teamTz, userId, input.name, c.var.now);
     await startSession(c, userId);
     return c.json({ teamId: row.invite.teamId, ...(await meResponse(c, userId)) }, 201);
   });

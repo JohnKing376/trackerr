@@ -56,7 +56,7 @@ export const milestones = new Hono<AppEnv>()
   })
   .post("/:teamId/milestones", async (c) => {
     const input = await body(c, createSchema);
-    const today = nowFor(c.var.team, c.var.user).date;
+    const today = nowFor(c.var.team, c.var.user, c.var.now).date;
     const startDate = input.startDate ?? today;
     if (input.type === "duration") {
       if (input.endDate < input.startDate) throw badRequest("The deadline must be on or after the start date.");
@@ -108,7 +108,7 @@ export const milestones = new Hono<AppEnv>()
         .orderBy(desc(schema.reports.reportDate)),
     ]);
     const reports = await loadReportThreads(c.var.db, c.var.user.id, reportRows.map((r) => r.id));
-    const now = nowFor(c.var.team, c.var.user);
+    const now = nowFor(c.var.team, c.var.user, c.var.now);
     return c.json({
       milestone: { ...m.m, ownerName: m.ownerName, isOwner: m.m.userId === c.var.user.id },
       events,
@@ -128,7 +128,7 @@ export const milestones = new Hono<AppEnv>()
   .post("/:teamId/milestones/:id/extend", async (c) => {
     const m = await ownMilestone(c, c.req.param("id"));
     const { endDate } = await body(c, z.object({ endDate: day }));
-    const today = nowFor(c.var.team, c.var.user).date;
+    const today = nowFor(c.var.team, c.var.user, c.var.now).date;
     if (m.type !== "duration" || !m.endDate) throw badRequest("Only duration milestones have a deadline to extend.");
     if (m.status !== "active") throw conflict("Only active milestones can be extended.");
     if (m.extendedAt) throw conflict("This milestone has already used its one extension.", "already_extended");
@@ -161,7 +161,7 @@ export const milestones = new Hono<AppEnv>()
   .post("/:teamId/milestones/:id/complete", async (c) => {
     const m = await ownMilestone(c, c.req.param("id"));
     if (m.status !== "active") throw conflict("This milestone is already closed.");
-    const today = nowFor(c.var.team, c.var.user).date;
+    const today = nowFor(c.var.team, c.var.user, c.var.now).date;
     await c.var.db
       .update(schema.milestones)
       .set({ status: "completed", completedOn: today })
