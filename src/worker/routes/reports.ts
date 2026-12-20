@@ -123,6 +123,18 @@ export const reports = new Hono<AppEnv>()
     });
     return c.json({ id, created: true }, 201);
   })
+  /** Owner deletes one of their own entries; reactions, comments and flags cascade. */
+  .delete("/:teamId/reports/:reportId", requireMember, async (c) => {
+    const r = await c.var.db
+      .select({ id: schema.reports.id, userId: schema.reports.userId })
+      .from(schema.reports)
+      .where(and(eq(schema.reports.id, c.req.param("reportId")), eq(schema.reports.teamId, c.var.team.id)))
+      .get();
+    if (!r) throw notFound("Entry not found.");
+    if (r.userId !== c.var.user.id) throw forbidden("You can only delete your own entries.", "not_owner");
+    await c.var.db.delete(schema.reports).where(eq(schema.reports.id, r.id));
+    return c.json({ ok: true });
+  })
   /** A member's reporting history, grouped by day, including skipped milestones. */
   .get("/:teamId/history", async (c) => {
     const userId = c.req.query("user") || c.var.user.id;
