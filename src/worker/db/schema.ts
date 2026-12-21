@@ -28,6 +28,10 @@ export const sessions = sqliteTable(
     id: id(), // SHA-256 of the cookie token
     userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    /** Last request from this session. */
+    lastSeenAt: integer("last_seen_at", { mode: "timestamp_ms" }),
+    /** Start of the most recent gap in contact: offline entries must be captured after this. */
+    gapStart: integer("gap_start", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
   },
   (t) => [index("sessions_user_idx").on(t.userId)],
@@ -102,9 +106,16 @@ export const milestones = sqliteTable(
     status: text("status", { enum: ["active", "completed", "failed"] }).notNull().default("active"),
     completedOn: text("completed_on"),
     failedOn: text("failed_on"),
+    /** Device-generated id for entries made offline, so retries can't duplicate. */
+    clientId: text("client_id"),
+    offline: integer("offline", { mode: "boolean" }).notNull().default(false),
     createdAt: createdAt(),
   },
-  (t) => [index("milestones_team_user_idx").on(t.teamId, t.userId), index("milestones_status_idx").on(t.status)],
+  (t) => [
+    index("milestones_team_user_idx").on(t.teamId, t.userId),
+    index("milestones_status_idx").on(t.status),
+    uniqueIndex("milestones_client_uq").on(t.userId, t.clientId).where(sql`client_id IS NOT NULL`),
+  ],
 );
 
 export const milestoneEvents = sqliteTable(
@@ -151,6 +162,10 @@ export const reports = sqliteTable(
     topicId: text("topic_id").references(() => topics.id, { onDelete: "cascade" }),
     reportDate: text("report_date").notNull(),
     body: text("body").notNull(),
+    /** Device-generated id for entries made offline, so retries can't duplicate. */
+    clientId: text("client_id"),
+    /** Written offline and synced later; createdAt is the capture time. */
+    offline: integer("offline", { mode: "boolean" }).notNull().default(false),
     createdAt: createdAt(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }),
   },
@@ -162,6 +177,7 @@ export const reports = sqliteTable(
     uniqueIndex("reports_topic_user_uq").on(t.topicId, t.userId).where(sql`topic_id IS NOT NULL`),
     index("reports_team_day_idx").on(t.teamId, t.reportDate),
     index("reports_user_idx").on(t.userId, t.teamId),
+    uniqueIndex("reports_client_uq").on(t.userId, t.clientId).where(sql`client_id IS NOT NULL`),
   ],
 );
 

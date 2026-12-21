@@ -40,5 +40,7 @@ export type AppEnv = {
     team: TeamContext;
     /** Request time. Overridable with the x-debug-now header in development only. */
     now: Date;
+    /** Current session's contact history, for checking offline entries. */
+    session: { id: string; gapStart: Date | null; lastSeenAt: Date | null };
   };
 };

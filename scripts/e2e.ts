@@ -220,6 +220,36 @@ check("topic note counts toward the streak", r.json.stats.currentStreak >= 1, r.
 r = await member.req("GET", `/teams/${teamId}/topics/current`, undefined, "2027-01-11T10:00:00Z");
 check("next week rotates to another host", r.json.topics[0].hostId && r.json.topics[0].hostId !== topic.hostId, r.json.topics.map((t: any) => t.hostId));
 
+// ── Offline entries ──
+const off = new Client("offline");
+const T0 = "2027-01-12T09:00:00Z"; // Tue 10:00 Lagos — last contact before going offline
+await off.req("POST", `/invites/${token}/signup`, { name: "Ola Offline", email: `ola${stamp}@test.dev`, password: "password123" }, T0);
+const ms = (iso: string) => new Date(iso).getTime();
+const batch = [
+  { kind: "milestone", clientId: "m-offline-1", capturedAt: ms("2027-01-12T10:00:00Z"), data: { type: "daily", name: "Offline reading" } },
+  { kind: "report", clientId: "r-offline-1", capturedAt: ms("2027-01-12T19:00:00Z"), data: { date: "2027-01-12", milestoneClientId: "m-offline-1", body: "Read two chapters on the bus." } },
+  { kind: "report", clientId: "r-offline-2", capturedAt: ms("2027-01-13T06:00:00Z"), data: { date: "2027-01-12", milestoneClientId: "m-offline-1", body: "Second go at the same day." } },
+  { kind: "report", clientId: "r-offline-3", capturedAt: ms("2027-01-12T10:30:00Z"), data: { date: "2027-01-11", milestoneClientId: "m-offline-1", body: "Trying to fill Monday." } },
+  { kind: "report", clientId: "r-offline-4", capturedAt: ms("2027-01-12T07:00:00Z"), data: { date: "2027-01-12", milestoneClientId: "m-offline-1", body: "Before I went offline." } },
+  { kind: "report", clientId: "r-offline-5", capturedAt: ms("2027-01-14T07:00:00Z"), data: { date: "2027-01-14", milestoneClientId: "m-offline-1", body: "From the future." } },
+];
+const SYNC_AT = "2027-01-13T11:00:00Z"; // Wed 12:00 Lagos, back online
+r = await off.req("POST", `/teams/${teamId}/sync`, { items: batch }, SYNC_AT);
+const res = Object.fromEntries((r.json.results ?? []).map((x: any) => [x.clientId, x]));
+check("offline milestone syncs", res["m-offline-1"]?.status === "synced", r.json);
+check("offline report syncs, judged at capture time", res["r-offline-1"]?.status === "synced", res["r-offline-1"]);
+check("second report for the same day is rejected", res["r-offline-2"]?.code === "duplicate", res["r-offline-2"]);
+check("closed window at capture time is rejected", res["r-offline-3"]?.code === "window_closed", res["r-offline-3"]);
+check("capture before going offline is rejected", res["r-offline-4"]?.code === "before_offline", res["r-offline-4"]);
+check("future capture is rejected", res["r-offline-5"]?.code === "future", res["r-offline-5"]);
+r = await off.req("POST", `/teams/${teamId}/sync`, { items: batch.slice(0, 2) }, SYNC_AT);
+check("re-sending is idempotent", r.json.results[0].id === res["m-offline-1"].id && r.json.results[1].id === res["r-offline-1"].id, r.json);
+r = await off.req("GET", `/teams/${teamId}/feed?member=${encodeURIComponent((await off.req("GET", "/auth/me")).json.user.id)}`, undefined, SYNC_AT);
+const offRep = r.json.items.find((i: any) => i.type === "report");
+check("synced report is labelled offline with its capture time", offRep?.report.offline === true && new Date(offRep.report.createdAt).getTime() === ms("2027-01-12T19:00:00Z"), offRep?.report);
+r = await off.req("GET", `/teams/${teamId}/dashboard`, undefined, SYNC_AT);
+check("streak counts the offline day", r.json.stats.currentStreak === 1, r.json.stats);
+
 r = await outsider.req("POST", "/auth/signup", { name: "Chi Outsider", email: `chi${stamp}@test.dev`, password: "password123" });
 r = await outsider.req("GET", `/teams/${teamId}`);
 check("outsider can't see the team", r.status === 404, r);

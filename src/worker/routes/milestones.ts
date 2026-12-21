@@ -10,11 +10,12 @@ import { requireMember } from "../middleware/auth";
 import { nowFor } from "../services/time";
 import { notifyTeam } from "../services/notify";
 import { loadReportThreads } from "./feed";
+import { insertMilestone } from "../services/entries";
 import { deletionCtx, requestDeletion } from "../services/deletion";
 
 const day = z.string().refine(isValidDay, "Use a date like 2027-01-31.");
 
-const createSchema = z.discriminatedUnion("type", [
+export const createSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("duration"),
     name: z.string().trim().min(2, "Name the milestone.").max(100),
@@ -75,36 +76,7 @@ export const milestones = new Hono<AppEnv>()
   .post("/:teamId/milestones", async (c) => {
     const input = await body(c, createSchema);
     const today = nowFor(c.var.team, c.var.user, c.var.now).date;
-    const startDate = input.startDate ?? today;
-    if (input.type === "duration") {
-      if (input.endDate < input.startDate) throw badRequest("The deadline must be on or after the start date.");
-      if (input.endDate < today) throw badRequest("The deadline can't be in the past.");
-    }
-    const id = newId();
-    const endDate = input.type === "duration" ? input.endDate : null;
-    await c.var.db.batch([
-      c.var.db.insert(schema.milestones).values({
-        id,
-        createdAt: c.var.now,
-        teamId: c.var.team.id,
-        userId: c.var.user.id,
-        name: input.name,
-        description: input.description || null,
-        type: input.type,
-        startDate,
-        endDate,
-        originalEndDate: endDate,
-      }),
-      c.var.db.insert(schema.milestoneEvents).values({
-        id: newId(),
-        milestoneId: id,
-        teamId: c.var.team.id,
-        userId: c.var.user.id,
-        kind: "created",
-        data: { name: input.name, type: input.type, startDate, endDate },
-        createdAt: c.var.now,
-      }),
-    ]);
+    const id = await insertMilestone(c.var.db, c.var.team.id, c.var.user.id, input, today, c.var.now);
     return c.json({ id }, 201);
   })
   .get("/:teamId/milestones/:id", async (c) => {

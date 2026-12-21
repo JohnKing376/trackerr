@@ -13,7 +13,7 @@ const SESSION_DAYS = 30;
 export async function startSession(c: Context<AppEnv>, userId: string) {
   const token = randomToken();
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
-  await c.var.db.insert(schema.sessions).values({ id: await sha256(token), userId, expiresAt });
+  await c.var.db.insert(schema.sessions).values({ id: await sha256(token), userId, expiresAt, lastSeenAt: c.var.now ?? new Date() });
   setCookie(c, COOKIE, token, {
     httpOnly: true,
     secure: c.env.APP_ENV !== "development",
@@ -29,9 +29,13 @@ export async function endSession(c: Context<AppEnv>) {
   deleteCookie(c, COOKIE, { path: "/" });
 }
 
+const GAP_MS = 2 * 60 * 1000; // no contact for this long counts as an offline gap
+const TOUCH_MS = 30 * 1000; // don't write lastSeenAt more often than this
+
 export async function loadUser(c: Context<AppEnv>) {
   const token = getCookie(c, COOKIE);
   if (!token) return null;
+  const sessionId = await sha256(token);
   const row = await c.var.db
     .select({
       id: schema.users.id,
@@ -39,12 +43,27 @@ export async function loadUser(c: Context<AppEnv>) {
       name: schema.users.name,
       canCreateTeams: schema.users.canCreateTeams,
       timezone: schema.users.timezone,
+      lastSeenAt: schema.sessions.lastSeenAt,
+      gapStart: schema.sessions.gapStart,
     })
     .from(schema.sessions)
     .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
-    .where(and(eq(schema.sessions.id, await sha256(token)), gt(schema.sessions.expiresAt, new Date())))
+    .where(and(eq(schema.sessions.id, sessionId), gt(schema.sessions.expiresAt, new Date())))
     .get();
-  return row ?? null;
+  if (!row) return null;
+
+  // Track contact so offline entries can be checked against the last time this device was online.
+  const now = c.var.now ?? new Date();
+  const last = row.lastSeenAt?.getTime() ?? 0;
+  let gapStart = row.gapStart;
+  if (!last || now.getTime() - last > TOUCH_MS) {
+    if (last && now.getTime() - last > GAP_MS) gapStart = row.lastSeenAt;
+    await c.var.db.update(schema.sessions).set({ lastSeenAt: now, gapStart }).where(eq(schema.sessions.id, sessionId));
+  }
+  c.set("session", { id: sessionId, gapStart, lastSeenAt: row.lastSeenAt });
+
+  const { lastSeenAt: _l, gapStart: _g, ...user } = row;
+  return user;
 }
 
 export const requireUser = createMiddleware<AppEnv>(async (c, next) => {

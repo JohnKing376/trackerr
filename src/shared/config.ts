@@ -38,6 +38,9 @@ export const rules = {
   /** "Approaching deadline" window, in days. */
   deadlineWarningDays: 3,
 
+  /** Longest an offline entry can wait before it syncs, in hours. */
+  offlineMaxHours: 72,
+
   /** Maximum characters in a daily report. */
   reportMaxLength: 2000,
 } as const;

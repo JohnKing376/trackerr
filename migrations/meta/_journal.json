@@ -29,6 +29,13 @@
       "when": 1797838762700,
       "tag": "0003_weekly_topics",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797839759195,
+      "tag": "0004_offline_sync",
+      "breakpoints": true
     }
   ]
 }

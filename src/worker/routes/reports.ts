@@ -7,12 +7,13 @@ import { isMilestoneActiveOn, isWindowOpen, lockLabel, openDays } from "@shared/
 import type { AppEnv } from "../env";
 import { schema } from "../db/client";
 import { newId } from "../lib/crypto";
-import { ApiError, badRequest, body, forbidden, notFound } from "../lib/http";
+import { ApiError, badRequest, body, forbidden, notFound, isUniqueViolation } from "../lib/http";
 import { requireMember } from "../middleware/auth";
 import { nowFor } from "../services/time";
 import { memberDays } from "../services/days";
 import { notifyTeam } from "../services/notify";
 import { loadReportThreads } from "./feed";
+import { checkReport } from "../services/entries";
 import { deletionCtx, requestDeletion } from "../services/deletion";
 
 export const reports = new Hono<AppEnv>()
@@ -66,24 +67,7 @@ export const reports = new Hono<AppEnv>()
       }),
     );
     const now = nowFor(c.var.team, c.var.user, c.var.now);
-    if (!isWeekday(input.date)) throw badRequest("There are no daily reports on weekends — the weekend review is the check-in.", "weekend");
-    if (!isWindowOpen(input.date, now, rules.graceHour)) {
-      throw new ApiError(423, "window_closed", `Reports for ${input.date} are locked. Each day stays open until ${String(rules.graceHour).padStart(2, "0")}:00 the next morning.`);
-    }
-    if (c.var.team.lockedWeek === weekStart(now.date)) {
-      throw new ApiError(423, "locked_out", "You're locked out of reporting for the rest of this week. It resets on Monday.");
-    }
-
-    if (input.milestoneId) {
-      const m = await c.var.db
-        .select()
-        .from(schema.milestones)
-        .where(and(eq(schema.milestones.id, input.milestoneId), eq(schema.milestones.teamId, c.var.team.id)))
-        .get();
-      if (!m) throw notFound("Milestone not found.");
-      if (m.userId !== c.var.user.id) throw forbidden("You can only report on your own milestones.", "not_owner");
-      if (!isMilestoneActiveOn(m, input.date)) throw badRequest("This milestone isn't active on that day.");
-    }
+    await checkReport(c.var.db, c.var.team, c.var.user.id, input, now);
 
     const existing = await c.var.db
       .select()
@@ -114,7 +98,7 @@ export const reports = new Hono<AppEnv>()
         createdAt: c.var.now,
       });
     } catch (e) {
-      if (String(e).includes("UNIQUE")) throw new ApiError(409, "duplicate", "You've already reported on this for that day.");
+      if (isUniqueViolation(e)) throw new ApiError(409, "duplicate", "You've already reported on this for that day.");
       throw e;
     }
     await notifyTeam(c.var.db, c.var.team.id, c.var.user.id, "report_submitted", {

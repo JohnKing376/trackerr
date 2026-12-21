@@ -37,3 +37,13 @@ export function appUrl(c: Context): string {
   if (configured && !configured.includes("example")) return configured.replace(/\/$/, "");
   return new URL(c.req.url).origin;
 }
+
+/** True for a unique-constraint failure, however the driver wraps it. */
+export function isUniqueViolation(e: unknown): boolean {
+  let cur: unknown = e;
+  for (let i = 0; i < 4 && cur; i++) {
+    if (String(cur).includes("UNIQUE")) return true;
+    cur = (cur as { cause?: unknown }).cause;
+  }
+  return false;
+}
