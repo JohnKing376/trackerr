@@ -136,19 +136,19 @@ function PersonCard({ p }: { p: Person }) {
 
         <div className="min-w-0 flex-1 space-y-1.5 text-sm">
           {p.completed.map((m) => (
-            <p key={m.id} className="flex items-center gap-1.5">
-              <CheckCircle2 className="size-4 shrink-0 text-success" /> Completed <span className="truncate font-medium">{m.name}</span>
+            <p key={m.id} className="flex items-start gap-1.5">
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /> <span className="min-w-0 break-words">Completed <span className="font-medium">{m.name}</span></span>
             </p>
           ))}
           {p.failed.map((m) => (
-            <p key={m.id} className="flex items-center gap-1.5">
-              <XCircle className="size-4 shrink-0 text-danger" /> Missed deadline on <span className="truncate font-medium">{m.name}</span>
+            <p key={m.id} className="flex items-start gap-1.5">
+              <XCircle className="mt-0.5 size-4 shrink-0 text-danger" /> <span className="min-w-0 break-words">Missed deadline on <span className="font-medium">{m.name}</span></span>
             </p>
           ))}
           {p.approaching.map((m) => (
-            <p key={m.id} className="flex items-center gap-1.5">
-              <AlertTriangle className="size-4 shrink-0 text-warning" /> <span className="truncate font-medium">{m.name}</span>
-              <Badge tone="warning">{daysLeftLabel(m.daysLeft)}</Badge>
+            <p key={m.id} className="flex items-start gap-1.5">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" /> <span className="min-w-0 flex-1 break-words font-medium">{m.name}</span>
+              <Badge tone="warning" className="shrink-0 whitespace-nowrap">{daysLeftLabel(m.daysLeft)}</Badge>
             </p>
           ))}
           {p.missedReports > 0 && <p className="text-danger">{p.missedReports} milestone reports skipped this week</p>}

@@ -62,9 +62,9 @@ export default function Flags() {
               <blockquote className="mt-2 border-l-2 border-danger/40 pl-3 text-sm text-ink">{r.flag.reason}</blockquote>
               <div className="mt-4 rounded-md border border-line bg-surface-2/60 p-4">
                 <div className="flex items-center gap-2 text-sm">
-                  <Avatar name={r.authorName} size={24} />
-                  <span className="font-medium">{r.authorName}</span>
-                  <span className="text-muted">on {r.milestoneName ?? "a free-form update"}</span>
+                  <Avatar name={r.authorName} size={24} className="shrink-0" />
+                  <span className="shrink-0 font-medium">{r.authorName}</span>
+                  <span className="min-w-0 break-words text-muted">on {r.milestoneName ?? "a free-form update"}</span>
                 </div>
                 <p className="mt-0.5 font-mono text-xs text-faint">{longDate(r.report.reportDate)}</p>
                 <p className="mt-2 whitespace-pre-wrap text-sm">{r.report.body}</p>

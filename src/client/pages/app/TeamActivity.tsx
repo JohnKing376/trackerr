@@ -131,11 +131,11 @@ function FeedItem({ item }: { item: Item }) {
   if (!meta) return null;
   return (
     <div className={`flex items-center gap-3 px-4 py-3 sm:px-5 ${e.kind === "failed" ? "bg-danger-soft/40" : e.kind === "completed" ? "bg-success-soft/40" : ""}`}>
-      <span className="relative">
+      <span className="relative shrink-0">
         <Avatar name={e.authorName} size={32} />
         <meta.Icon className={`absolute -right-1 -bottom-1 size-4 rounded-full bg-surface ${meta.cls}`} />
       </span>
-      <p className="min-w-0 flex-1 text-sm">
+      <p className="min-w-0 flex-1 break-words text-sm">
         <span className="font-medium">{e.authorName}</span> {meta.text}{" "}
         <Link to={`/app/milestones/${e.milestoneId}`} className="font-medium text-brand-ink hover:underline">
           {e.milestoneName}
