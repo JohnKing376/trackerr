@@ -95,5 +95,6 @@ docs/PRODUCT.md      Product rules and open decisions
 - One deadline extension per milestone, only before the deadline passes.
 - Duration milestones past their deadline are marked Failed by the cron job and the team is notified.
 - A confirmed flag locks a member out of reporting until Monday.
+- Deleting anything that includes a locked report needs approval from every other team member.
 
 Undecided rules live in `src/shared/config.ts`. See `docs/PRODUCT.md`.

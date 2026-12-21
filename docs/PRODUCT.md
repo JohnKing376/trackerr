@@ -20,6 +20,7 @@ A person can be in several teams. Streaks and leaderboard positions are per team
 - **Streak:** consecutive weekdays with at least one milestone reported. Weekends don't break it.
 - **Leaderboards:** all-time (total weekdays reported) and this week (resets Monday).
 - **Marking for others:** impossible in the app; only account sharing allows it. Members flag suspicious reports, the admin decides, and a confirmed case locks the person out until Monday.
+- **Deleting history:** while a day is still open, entries can be deleted freely. Deleting an entry, a milestone or all your data when it includes a locked report needs every other member to approve. One rejection stops it.
 - **Weekend review:** no daily reports on weekends. The review page summarises the week and links to an external Meet/Zoom call.
 - **Reminders:** an evening WhatsApp message to members who haven't reported. At most one per team per day.
 

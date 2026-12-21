@@ -30,6 +30,7 @@ First release. Trackerr is a team accountability app: members set their own mile
 - No daily reports on weekends; the weekly review is the check-in.
 - Skipped milestones are shown on a member's history and in the weekly review.
 - Owners can delete their own entries. *(Kasali Damilola)*
+- Deleting can't be used to erase locked days. Deleting an entry, a milestone or resetting your data happens straight away while every report involved is still editable. If it includes a report from a day that has locked, every other team member has to approve first; one rejection stops it, and the requester can cancel. Requests show on Team activity, and on the dashboard for anyone who still needs to vote.
 
 ### Accountability
 - Team activity feed with reactions (celebrate, support, like), questions and replies, filterable by member, milestone and date.
