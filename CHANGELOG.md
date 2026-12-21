@@ -2,7 +2,7 @@
 
 All notable changes to Trackerr. Versions follow [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [1.0.1] — 2026-12-21
 
 ### Changed
 - Every delete (an entry, a milestone or "Reset my data") is now a request to the team, not only ones touching locked days. The requester has to give a reason, the item stays visible with a "Deletion pending" badge until every other member approves, and one rejection keeps it. Voters can add a comment. Teams of one still delete straight away.
@@ -79,4 +79,5 @@ First release. Trackerr is a team accountability app: members set their own mile
 ### Contributors
 John Olufemi-King, Kasali Damilola. Built with Claude.
 
+[1.0.1]: https://github.com/JohnKing376/trackerr/releases/tag/v1.0.1
 [1.0.0]: https://github.com/JohnKing376/trackerr/releases/tag/v1.0.0
