@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { draftKeys, useDraft } from "@/lib/drafts";
 import { call, client, errorMessage , rpc} from "@/lib/api";
 import { Button, Field, FormError, Input } from "@/components/ui";
 import { AuthLayout } from "./AuthLayout";
@@ -58,14 +59,20 @@ export function Login() {
 }
 
 export function Signup() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  // Name and email are autosaved; the password never is.
+  const draft = useDraft(draftKeys.signup(), { name: "", email: "" });
+  const { name, email } = draft.value;
+  const setName = (v: string) => draft.setValue((p) => ({ ...p, name: v }));
+  const setEmail = (v: string) => draft.setValue((p) => ({ ...p, email: v }));
   const [password, setPassword] = useState("");
   const done = useAfterAuth();
   const cfg = useQuery({ queryKey: ["auth-config"], queryFn: () => call(client.auth.config.$get()) });
   const m = useMutation({
     mutationFn: () => call(client.auth.signup.$post(rpc({ json: { name, email, password } }))),
-    onSuccess: () => done("/app/welcome"),
+    onSuccess: () => {
+      draft.clear();
+      done("/app/welcome");
+    },
   });
   return (
     <AuthLayout

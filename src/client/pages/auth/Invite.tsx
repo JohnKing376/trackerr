@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Users } from "lucide-react";
 import { call, client, errorMessage , rpc} from "@/lib/api";
 import { selectTeam } from "@/lib/session";
+import { draftKeys, useDraft } from "@/lib/drafts";
 import { Button, ButtonLink, Field, FormError, Input, Skeleton } from "@/components/ui";
 import { AuthLayout } from "./AuthLayout";
 
@@ -12,11 +13,15 @@ export function Invite() {
   const qc = useQueryClient();
   const nav = useNavigate();
   const info = useQuery({ queryKey: ["invite", token], queryFn: () => call(client.invites[":token"].$get({ param: { token } })), retry: false });
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  // Name and email are autosaved; the password never is.
+  const draft = useDraft(draftKeys.inviteSignup(token), { name: "", email: "" });
+  const { name, email } = draft.value;
+  const setName = (v: string) => draft.setValue((p) => ({ ...p, name: v }));
+  const setEmail = (v: string) => draft.setValue((p) => ({ ...p, email: v }));
   const [password, setPassword] = useState("");
 
   const finish = async (teamId: string) => {
+    draft.clear();
     selectTeam(teamId);
     await qc.invalidateQueries({ queryKey: ["me"] });
     nav("/app/dashboard", { replace: true });

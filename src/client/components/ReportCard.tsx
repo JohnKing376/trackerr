@@ -4,6 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Flag, HandHeart, MessageCircleQuestion, PartyPopper, ThumbsUp, CornerDownRight, Trash2 } from "lucide-react";
 import { call, client, errorMessage , rpc} from "@/lib/api";
 import { useMe, useTeam } from "@/lib/session";
+import { draftKeys, hasDraft, useDraft } from "@/lib/drafts";
+import { DraftStatusText } from "./DraftNotice";
 import type { ReportThread } from "@/lib/queries";
 import { cn } from "@/lib/cn";
 import { longDate, relativeTime } from "@/lib/format";
@@ -22,9 +24,15 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
   const me = useMe().data?.user;
   const qc = useQueryClient();
   const toast = useToast();
-  const [asking, setAsking] = useState(false);
-  const [replyTo, setReplyTo] = useState<string | null>(null);
-  const [text, setText] = useState("");
+  const uid = me?.id ?? "anon";
+  // Reopen a question or reply that was being typed before a reload.
+  const [asking, setAsking] = useState(() => !compact && hasDraft(draftKeys.question(uid, report.id, null)));
+  const [replyTo, setReplyTo] = useState<string | null>(() =>
+    compact ? null : (report.questions.find((q) => hasDraft(draftKeys.question(uid, report.id, q.id)))?.id ?? null),
+  );
+  const textDraft = useDraft(asking || replyTo ? draftKeys.question(uid, report.id, replyTo) : null, "");
+  const text = textDraft.value;
+  const setText = textDraft.setValue;
   const [flagOpen, setFlagOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const isMine = me?.id === report.userId;
@@ -46,7 +54,7 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
         })),
       ),
     onSuccess: () => {
-      setText("");
+      textDraft.clear();
       setAsking(false);
       setReplyTo(null);
       refresh();
@@ -74,7 +82,13 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
         if (text.trim()) comment.mutate();
       }}
     >
-      <Textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} className="min-h-16 flex-1" maxLength={1000} />
+      <div className="flex-1">
+        <Textarea autoFocus={!textDraft.restored} value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} className="min-h-16 w-full" maxLength={1000} />
+        <div className="mt-1 min-h-4">
+          <DraftStatusText status={textDraft.status} />
+          {textDraft.restored && textDraft.status === "idle" && <span className="text-xs text-muted">Unsent draft restored</span>}
+        </div>
+      </div>
       <div className="flex gap-2">
         <Button type="submit" size="sm" loading={comment.isPending} disabled={!text.trim()}>
           {replyTo ? "Reply" : "Ask"}
@@ -83,9 +97,9 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
           size="sm"
           variant="ghost"
           onClick={() => {
+            textDraft.discard();
             setAsking(false);
             setReplyTo(null);
-            setText("");
           }}
         >
           Cancel
@@ -234,12 +248,15 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
 function FlagDialog({ open, onClose, reportId, author }: { open: boolean; onClose: () => void; reportId: string; author: string }) {
   const { teamId } = useTeam();
   const toast = useToast();
-  const [reason, setReason] = useState("");
+  const uid = useMe().data?.user?.id ?? "anon";
+  const reasonDraft = useDraft(open ? draftKeys.flag(uid, reportId) : null, "");
+  const reason = reasonDraft.value;
+  const setReason = reasonDraft.setValue;
   const m = useMutation({
     mutationFn: () => call(client.teams[":teamId"].reports[":reportId"].flag.$post(rpc({ param: { teamId, reportId }, json: { reason } }))),
     onSuccess: () => {
       toast("Report flagged. A team admin will review it.");
-      setReason("");
+      reasonDraft.clear();
       onClose();
     },
   });

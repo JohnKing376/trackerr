@@ -4,6 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Link2 } from "lucide-react";
 import { call, client, errorMessage , rpc} from "@/lib/api";
 import { useMe, selectTeam } from "@/lib/session";
+import { draftKeys, useDraft } from "@/lib/drafts";
+import { RestoredDraft } from "@/components/DraftNotice";
 import { Button, Card, Field, FormError, Input, Textarea } from "@/components/ui";
 
 const browserTz = (() => {
@@ -18,19 +20,22 @@ export default function Welcome() {
   const me = useMe().data!;
   const qc = useQueryClient();
   const nav = useNavigate();
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [created, setCreated] = useState<{ teamId: string; url: string } | null>(null);
+  const draft = useDraft(draftKeys.team(me.user!.id), { name: "", description: "" });
+  const { name, description } = draft.value;
+  const setName = (v: string) => draft.setValue((p) => ({ ...p, name: v }));
+  const setDescription = (v: string) => draft.setValue((p) => ({ ...p, description: v }));
+  const [created, setCreated] = useState<{ teamId: string; url: string; name: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
   const create = useMutation({
     mutationFn: async () => {
       const t = await call(client.teams.$post(rpc({ json: { name, description: description || undefined, timezone: browserTz } })));
       const inv = await call(client.teams[":teamId"].invites.$post(rpc({ param: { teamId: t.id }, json: {} })));
-      return { teamId: t.id, url: inv.url };
+      return { teamId: t.id, url: inv.url, name };
     },
     onSuccess: async (r) => {
       selectTeam(r.teamId);
+      draft.clear();
       await qc.invalidateQueries({ queryKey: ["me"] });
       setCreated(r);
     },
@@ -58,7 +63,7 @@ export default function Welcome() {
         <p className="text-sm font-medium text-success">Team created</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">Now invite your people</h1>
         <p className="mt-2 text-sm text-muted">
-          Anyone with this link can join <strong className="text-ink">{name}</strong>. Share it in your group chat. You can turn it off or make new links from Team & invites.
+          Anyone with this link can join <strong className="text-ink">{created.name}</strong>. Share it in your group chat. You can turn it off or make new links from Team & invites.
         </p>
         <Card className="mt-6 p-4">
           <div className="flex items-center gap-2">
@@ -111,6 +116,7 @@ export default function Welcome() {
         }}
       >
         <FormError message={create.error ? errorMessage(create.error) : null} />
+        <RestoredDraft show={draft.restored} onDiscard={draft.discard} />
         <Field label="Team name">{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} placeholder="Learn" required minLength={2} maxLength={60} autoFocus />}</Field>
         <Field label="Description" optional>
           {(p) => <Textarea {...p} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="300 level CS study group" className="min-h-20" maxLength={280} />}

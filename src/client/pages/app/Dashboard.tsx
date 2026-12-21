@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, CalendarCheck, CheckCircle2, Flame, Lock, NotebookPen, Plus, Target, Trophy } from "lucide-react";
 import { useMe, useTeam } from "@/lib/session";
+import { draftKeys, hasDraft } from "@/lib/drafts";
 import { fetchers, useTeamQuery, type Today } from "@/lib/queries";
 import { cn } from "@/lib/cn";
 import { daysLeftLabel, firstName, greeting, longDate, plural, shortDate } from "@/lib/format";
@@ -158,6 +159,8 @@ export default function Dashboard() {
 }
 
 function TodayPanel({ data, loading, onReport, onNew }: { data?: Today; loading: boolean; onReport: (t: ReportTarget) => void; onNew: () => void }) {
+  const uid = useMe().data?.user?.id ?? "anon";
+  const { teamId } = useTeam();
   if (loading || !data)
     return (
       <Card className="p-5">
@@ -247,7 +250,7 @@ function TodayPanel({ data, loading, onReport, onNew }: { data?: Today; loading:
                           </>
                         ) : (
                           <Button size="sm" disabled={locked} onClick={() => onReport({ date: day.date, milestoneId: m.id, milestoneName: m.name, locksAt: day.locksAt })}>
-                            <NotebookPen className="size-3.5" /> Submit report
+                            <NotebookPen className="size-3.5" /> {hasDraft(draftKeys.report(uid, teamId, day.date, m.id)) ? "Continue draft" : "Submit report"}
                           </Button>
                         )}
                       </div>

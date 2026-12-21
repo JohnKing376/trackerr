@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { call, client, errorMessage , rpc} from "@/lib/api";
-import { useTeam } from "@/lib/session";
+import { useMe, useTeam } from "@/lib/session";
+import { draftKeys, useDraft } from "@/lib/drafts";
+import { DraftStatusText, RestoredDraft } from "./DraftNotice";
 import { longDate } from "@/lib/format";
 import { Button, FormError, Textarea } from "./ui";
 import { Modal } from "./ui/Modal";
@@ -21,13 +22,16 @@ export function ReportModal({ target, onClose }: { target: ReportTarget | null; 
   const { teamId } = useTeam();
   const qc = useQueryClient();
   const toast = useToast();
-  const [body, setBody] = useState("");
-  useEffect(() => setBody(target?.existing ?? ""), [target]);
+  const userId = useMe().data?.user?.id ?? "anon";
+  const draft = useDraft(target ? draftKeys.report(userId, teamId, target.date, target.milestoneId) : null, target?.existing ?? "");
+  const body = draft.value;
+  const setBody = draft.setValue;
 
   const m = useMutation({
     mutationFn: () =>
       call(client.teams[":teamId"].reports.$put(rpc({ param: { teamId }, json: { date: target!.date, milestoneId: target!.milestoneId, body } }))),
     onSuccess: (r) => {
+      draft.clear();
       toast(r.created ? "Report submitted." : "Report updated.");
       qc.invalidateQueries({ queryKey: ["team", teamId] });
       onClose();
@@ -65,6 +69,7 @@ export function ReportModal({ target, onClose }: { target: ReportTarget | null; 
         className="space-y-3"
       >
         <FormError message={m.error ? errorMessage(m.error) : null} />
+        <RestoredDraft show={draft.restored} onDiscard={draft.discard} label={target?.existing ? "You have unsaved changes to this report." : "We brought back your unsent report."} />
         <label htmlFor="report-body" className="sr-only">
           Report
         </label>
@@ -80,7 +85,9 @@ export function ReportModal({ target, onClose }: { target: ReportTarget | null; 
           }}
         />
         <div className="flex justify-between text-xs text-muted">
-          <span>Be specific. Your team reads this.</span>
+          <span className="flex items-center gap-3">
+            {draft.status === "idle" ? "Be specific. Your team reads this." : <DraftStatusText status={draft.status} />}
+          </span>
           <span className="font-mono tabular">
             {body.length}/{MAX}
           </span>

@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CalendarRange, Repeat } from "lucide-react";
 import { call, client, errorMessage , rpc} from "@/lib/api";
-import { useTeam } from "@/lib/session";
+import { useMe, useTeam } from "@/lib/session";
+import { draftKeys, useDraft } from "@/lib/drafts";
+import { DraftStatusText, RestoredDraft } from "./DraftNotice";
 import { cn } from "@/lib/cn";
 import { Button, Field, FormError, Input, Textarea } from "./ui";
 import { Modal } from "./ui/Modal";
@@ -19,19 +21,17 @@ export function MilestoneModal({ open, onClose }: { open: boolean; onClose: () =
   const qc = useQueryClient();
   const nav = useNavigate();
   const toast = useToast();
-  const [type, setType] = useState<"duration" | "daily">("duration");
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [startDate, setStart] = useState(localToday());
-  const [endDate, setEnd] = useState("");
-
-  const reset = () => {
-    setName("");
-    setDescription("");
-    setStart(localToday());
-    setEnd("");
-    setType("duration");
-  };
+  const userId = useMe().data?.user?.id ?? "anon";
+  const blank = useMemo(() => ({ type: "duration" as "duration" | "daily", name: "", description: "", startDate: localToday(), endDate: "" }), []);
+  const draft = useDraft(open ? draftKeys.milestone(userId, teamId) : null, blank);
+  const { type, name, description, startDate, endDate } = draft.value;
+  const set = (patch: Partial<typeof blank>) => draft.setValue((p) => ({ ...p, ...patch }));
+  const setType = (v: typeof blank.type) => set({ type: v });
+  const setName = (v: string) => set({ name: v });
+  const setDescription = (v: string) => set({ description: v });
+  const setStart = (v: string) => set({ startDate: v });
+  const setEnd = (v: string) => set({ endDate: v });
+  const reset = () => draft.discard();
 
   const m = useMutation({
     mutationFn: () =>
@@ -63,6 +63,9 @@ export function MilestoneModal({ open, onClose }: { open: boolean; onClose: () =
       description="Set a goal for yourself. Only you can report on it."
       footer={
         <>
+          <span className="mr-auto self-center">
+            <DraftStatusText status={draft.status} />
+          </span>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
@@ -81,6 +84,7 @@ export function MilestoneModal({ open, onClose }: { open: boolean; onClose: () =
         }}
       >
         <FormError message={m.error ? errorMessage(m.error) : null} />
+        <RestoredDraft show={draft.restored} onDiscard={draft.discard} label="We brought back the milestone you were setting up." />
         <fieldset>
           <legend className="mb-1.5 text-[13px] font-medium">Type</legend>
           <div className="grid grid-cols-2 gap-2">
