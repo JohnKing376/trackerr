@@ -98,3 +98,7 @@ docs/PRODUCT.md      Product rules and open decisions
 - Deleting anything that includes a locked report needs approval from every other team member.
 
 Undecided rules live in `src/shared/config.ts`. See `docs/PRODUCT.md`.
+
+## License
+
+[MIT](LICENSE) © 2026 John Olufemi-King and Trackerr contributors.

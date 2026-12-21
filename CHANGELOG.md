@@ -63,6 +63,9 @@ First release. Trackerr is a team accountability app: members set their own mile
 - GitHub Actions: typecheck, test and build on every push.
 - Undecided product rules isolated in `src/shared/config.ts` (see `docs/PRODUCT.md`).
 
+### License
+- Released under the MIT License.
+
 ### Contributors
 John Olufemi-King, Kasali Damilola. Built with Claude.
 

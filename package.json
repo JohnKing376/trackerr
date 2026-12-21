@@ -2,6 +2,7 @@
   "name": "trackerr",
   "private": true,
   "version": "1.0.0",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "bun run build:client --watch & wrangler dev",
