@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CalendarRange, Plus, Repeat, Target } from "lucide-react";
+import { CalendarRange, Hourglass, Plus, Repeat, Target } from "lucide-react";
 import { fetchers, useTeamQuery } from "@/lib/queries";
 import { daysLeftLabel, plural, shortDate } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, PageHeader, ProgressBar, Skeleton, Tabs } from "@/components/ui";
 import { MilestoneModal } from "@/components/MilestoneModal";
 import { MilestoneStatus } from "@/components/MilestoneStatus";
-import { PendingBadge } from "@/components/PendingDeletion";
 import { usePendingDeletions } from "@/lib/deletions";
 import { daysBetween } from "@shared/dates";
 
@@ -76,9 +75,14 @@ export default function Milestones() {
           {list.map((m) => {
             const pct = m.totalWeekdays ? (m.reportCount / m.totalWeekdays) * 100 : m.elapsedWeekdays ? (m.reportCount / m.elapsedWeekdays) * 100 : 0;
             const left = m.endDate && todayDate ? daysBetween(todayDate, m.endDate) : null;
+            const del = pending.get(m.id);
             return (
               <li key={m.id} className="min-w-0">
-                <Link to={`/app/milestones/${m.id}`} className="block h-full min-w-0 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-line-strong">
+                <Link
+                  to={`/app/milestones/${m.id}`}
+                  className="flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-line-strong"
+                >
+                  <div className="flex-1 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <h2 className="break-words font-medium">{m.name}</h2>
@@ -94,10 +98,7 @@ export default function Milestones() {
                         {m.extendedAt && <Badge className="ml-1">Extended</Badge>}
                       </p>
                     </div>
-                    <span className="flex shrink-0 flex-col items-end gap-1">
-                      <MilestoneStatus status={m.status} />
-                      {pending.has(m.id) && <PendingBadge />}
-                    </span>
+                    <MilestoneStatus status={m.status} />
                   </div>
                   {m.description && <p className="mt-2 line-clamp-2 break-words text-sm text-muted">{m.description}</p>}
                   <div className="mt-4">
@@ -109,6 +110,16 @@ export default function Milestones() {
                     </div>
                     <ProgressBar value={pct} tone={m.status === "failed" ? "danger" : m.status === "completed" ? "success" : "brand"} label={`${m.name} progress`} />
                   </div>
+                  </div>
+                  {del && (
+                    <div className="flex items-center gap-2 border-t border-line bg-surface-2/60 px-4 py-2.5 text-xs">
+                      <Hourglass className="size-3.5 shrink-0 text-amber-600 dark:text-warning" />
+                      <span className="text-ink">Deletion pending</span>
+                      <span className="ml-auto font-mono text-muted tabular">
+                        {del.approved} of {del.total} approved
+                      </span>
+                    </div>
+                  )}
                 </Link>
               </li>
             );
