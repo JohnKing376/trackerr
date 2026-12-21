@@ -74,7 +74,7 @@ export default function Dashboard() {
         )}
       </section>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
           <TodayPanel data={today.data} loading={today.isLoading} onReport={setTarget} onNew={() => setNewMilestone(true)} />
 
@@ -116,14 +116,14 @@ export default function Dashboard() {
                   return (
                     <li key={u.id}>
                       <Link to={`/app/milestones/${u.id}`} className="group flex items-start justify-between gap-3">
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-medium group-hover:text-brand-ink">{u.name}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block break-words text-sm font-medium group-hover:text-brand-ink">{u.name}</span>
                           <span className="font-mono text-xs text-muted tabular">
                             {shortDate(u.endDate)}
                             {u.extended && " (extended)"}
                           </span>
                         </span>
-                        <Badge tone={u.daysLeft < 0 ? "danger" : warn ? "warning" : "neutral"}>
+                        <Badge tone={u.daysLeft < 0 ? "danger" : warn ? "warning" : "neutral"} className="shrink-0 whitespace-nowrap">
                           {warn && <AlertTriangle className="size-3" />}
                           {daysLeftLabel(u.daysLeft)}
                         </Badge>
@@ -226,7 +226,7 @@ function TodayPanel({ data, loading, onReport, onNew }: { data?: Today; loading:
                   {day.milestones.map((m) => (
                     <li key={m.id} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center">
                       <div className="min-w-0 flex-1">
-                        <Link to={`/app/milestones/${m.id}`} className="block truncate text-sm font-medium hover:text-brand-ink">
+                        <Link to={`/app/milestones/${m.id}`} className="block break-words text-sm font-medium hover:text-brand-ink">
                           {m.name}
                         </Link>
                         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
@@ -235,7 +235,7 @@ function TodayPanel({ data, loading, onReport, onNew }: { data?: Today; loading:
                         </p>
                         {m.report && <p className="mt-1.5 line-clamp-1 text-[13px] text-muted">{m.report.body}</p>}
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex shrink-0 items-center gap-2">
                         {m.report ? (
                           <>
                             <Badge tone="success" dot>
