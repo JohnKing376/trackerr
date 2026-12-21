@@ -45,11 +45,11 @@ export function Modal({
       {open && (
         <div className="animate-rise flex h-full flex-col bg-surface sm:h-auto sm:max-h-[85vh] sm:rounded-lg sm:border sm:border-line sm:shadow-[0_24px_48px_-12px_rgb(16_24_39/0.25)]">
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
-            <div>
-              <h2 className="text-base font-semibold">{title}</h2>
-              {description && <div className="mt-0.5 text-sm text-muted">{description}</div>}
+            <div className="min-w-0">
+              <h2 className="break-words text-base font-semibold">{title}</h2>
+              {description && <div className="mt-0.5 break-words text-sm text-muted">{description}</div>}
             </div>
-            <Button variant="ghost" size="sm" className="-mr-2 size-8 px-0" onClick={onClose} aria-label="Close">
+            <Button variant="ghost" size="sm" className="-mr-2 size-8 shrink-0 px-0" onClick={onClose} aria-label="Close">
               <X className="size-4" />
             </Button>
           </div>
