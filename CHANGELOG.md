@@ -4,6 +4,11 @@ All notable changes to Trackerr. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+### Changed
+- Every delete (an entry, a milestone or "Reset my data") is now a request to the team, not only ones touching locked days. The requester has to give a reason, the item stays visible with a "Deletion pending" badge until every other member approves, and one rejection keeps it. Voters can add a comment. Teams of one still delete straight away.
+- Your own pending deletion requests show on your dashboard with Cancel request.
+- Deleting a team now also checks the typed team name on the server, blocks pasting into the confirmation box, and says how many members lose their data.
+
 ### Fixed
 - Deleting a milestone, or resetting your data, now needs the team's approval when the milestone was active on a locked day without a report. Before, a milestone with no reports could be deleted freely, which hid the days it was skipped. Milestones created and deleted on the same open day still delete straight away.
 
