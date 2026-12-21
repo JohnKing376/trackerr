@@ -29,8 +29,8 @@ export async function endSession(c: Context<AppEnv>) {
   deleteCookie(c, COOKIE, { path: "/" });
 }
 
-const GAP_MS = 2 * 60 * 1000; // no contact for this long counts as an offline gap
-const TOUCH_MS = 30 * 1000; // don't write lastSeenAt more often than this
+const GAP_MS = 15 * 1000; // no contact for this long counts as a gap (the device may have been offline)
+const TOUCH_MS = 5 * 1000; // don't write lastSeenAt more often than this
 
 export async function loadUser(c: Context<AppEnv>) {
   const token = getCookie(c, COOKIE);
