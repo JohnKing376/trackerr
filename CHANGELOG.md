@@ -1,0 +1,68 @@
+# Changelog
+
+All notable changes to Trackerr. Versions follow [Semantic Versioning](https://semver.org).
+
+## [1.0.0] — 2026-12-21
+
+First release. Trackerr is a team accountability app: members set their own milestones with deadlines, report on them every weekday, and the team sees the work. It runs as a single Cloudflare Worker (Hono API + React app) on D1.
+
+### Accounts and teams
+- Email and password sign-up, log in, log out, change password, and password reset by email (Resend; shows the link on screen in development).
+- Passwords hashed with PBKDF2-SHA256; 30-day httpOnly session cookies.
+- Super admins sign up directly and create teams. Teams are private and invite-only.
+- Invitation links with optional label, expiry and maximum uses; copy, share and turn off links.
+- Invite sign-ups join as members and can't create teams. People can belong to several teams and switch between them.
+- Team settings: name, description, timezone and weekly review call link.
+- Admins can delete a team, with typed confirmation. *(Kasali Damilola)*
+- Members can reset their own data in a team from Settings. *(Kasali Damilola)*
+
+### Milestones
+- Duration milestones (start date and deadline) and daily milestones (no end).
+- Only the owner can report on, extend, complete or delete a milestone, admins included.
+- One deadline extension per milestone, before the deadline passes, with a confirmation step. The team sees the old and new dates.
+- Mark as completed, with a small celebration. Overdue duration milestones are marked Failed automatically and the team is notified.
+- Milestone pages show reporting history, progress and an event timeline.
+- Owners can delete a milestone. *(Kasali Damilola)*
+
+### Daily reports
+- One written report per active milestone per weekday, plus an optional free-form entry.
+- Each day stays editable until 08:00 the next morning in the team's timezone, then locks.
+- No daily reports on weekends; the weekly review is the check-in.
+- Skipped milestones are shown on a member's history and in the weekly review.
+- Owners can delete their own entries. *(Kasali Damilola)*
+
+### Accountability
+- Team activity feed with reactions (celebrate, support, like), questions and replies, filterable by member, milestone and date.
+- Completed, extended and failed milestones appear in the feed.
+- Members can flag a report they think someone else wrote. Admins review flags and either dismiss them or lock the person out of reporting until Monday.
+- In-app notifications for new members, reports, reactions, questions, replies, extensions, completions, failures, flags and lockouts.
+- Evening WhatsApp reminders (Meta WhatsApp Cloud API) for members who haven't reported, at most one per team per day. Shown as "not set up" until credentials are added.
+
+### Streaks, leaderboards and activity
+- Streak: consecutive weekdays with at least one milestone reported. Weekends never break it; a day still open doesn't break it either.
+- Two leaderboards per team: all time (weekdays reported since joining) and this week (resets every Monday).
+- GitHub-style activity graph on dashboards and profiles, built from real report counts, with a one-team / all-teams toggle.
+- Weekly review page: each member's week day by day, completed, failed and approaching milestones, and a Join call button.
+
+### Interface
+- Public landing page with product previews built from the real UI.
+- Dashboard with streak, today's reports, upcoming deadlines, recent team activity and activity graph.
+- Light and dark themes, Geist typography, mobile bottom navigation and drawer, accessible focus states and reduced-motion support.
+- Autosaved drafts: reports, new milestones, questions, replies, flag reasons, team creation and sign-up forms survive a reload or a closed tab. Drafts are per user, expire after a week and are cleared on logout. Passwords are never saved.
+
+### Fixes
+- Long milestone names and titles wrap instead of widening or cutting off cards, feeds, review rows, flags, profile and modal headers. *(Kasali Damilola)*
+- Date fields no longer overflow the screen on iPhone Safari.
+- Feed order and invite links no longer depend on server configuration.
+
+### Developer experience
+- Bun for installs, tests and scripts; Vite build; Drizzle schema and D1 migrations.
+- End-to-end typed API calls with Hono RPC; zod validation on every input.
+- Unit tests for the reporting window, streaks and leaderboards; a 36-check end-to-end script; a demo seed script.
+- GitHub Actions: typecheck, test and build on every push.
+- Undecided product rules isolated in `src/shared/config.ts` (see `docs/PRODUCT.md`).
+
+### Contributors
+John Olufemi-King, Kasali Damilola. Built with Claude.
+
+[1.0.0]: https://github.com/JohnKing376/trackerr/releases/tag/v1.0.0
