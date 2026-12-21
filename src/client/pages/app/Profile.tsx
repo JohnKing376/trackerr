@@ -83,8 +83,9 @@ export default function Profile() {
         <ContributionGraph days={graph.days} to={graph.to} />
       </Card>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card as="section">
+      {/* grid-cols-1 = minmax(0,1fr): without it the single column below lg grows to fit the longest unbroken title. */}
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card as="section" className="min-w-0">
           <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold">Milestones</h2>
           {!milestones.length ? (
             <EmptyState title={isMe ? "You haven't set any milestones yet" : "No milestones yet"} />
@@ -93,8 +94,8 @@ export default function Profile() {
               {milestones.map((ms) => (
                 <li key={ms.id}>
                   <Link to={`/app/milestones/${ms.id}`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-surface-2/60">
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium">{ms.name}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words text-sm font-medium">{ms.name}</span>
                       <span className="font-mono text-xs text-muted tabular">{ms.type === "daily" ? `Daily since ${shortDate(ms.startDate)}` : `${shortDate(ms.startDate)} – ${shortDate(ms.endDate)}`}</span>
                     </span>
                     <MilestoneStatus status={ms.status} />
@@ -105,7 +106,7 @@ export default function Profile() {
           )}
         </Card>
 
-        <Card as="section">
+        <Card as="section" className="min-w-0">
           <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
             <h2 className="text-[15px] font-semibold">Reporting history</h2>
             <span className="font-mono text-xs text-muted tabular">{history.data ? `${shortDate(history.data.from)} – ${shortDate(history.data.to)}` : ""}</span>
@@ -127,8 +128,8 @@ export default function Profile() {
                         <li key={i} className="flex items-start gap-2 text-sm">
                           <StateDot state={e.state} />
                           <span className="min-w-0 flex-1">
-                            <span className="font-medium">{e.milestoneName ?? "Free-form update"}</span>
-                            {e.report ? <span className="block line-clamp-2 text-muted">{e.report.body}</span> : <span className="ml-1.5 text-muted">{stateLabel[e.state]}</span>}
+                            <span className="break-words font-medium">{e.milestoneName ?? "Free-form update"}</span>
+                            {e.report ? <span className="block line-clamp-2 break-words text-muted">{e.report.body}</span> : <span className="ml-1.5 text-muted">{stateLabel[e.state]}</span>}
                           </span>
                         </li>
                       ))}
