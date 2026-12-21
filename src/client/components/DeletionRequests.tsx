@@ -39,7 +39,7 @@ export function DeletionRequests({ dashboard }: { dashboard?: boolean }) {
   const needsMe = list.some((r) => r.status === "pending" && r.myVote === "pending");
 
   return (
-    <Card as="section" className="mb-6 border-warning/40">
+    <Card as="section" className="mb-6">
       <div className="flex items-center gap-2 border-b border-line px-5 py-3.5">
         <ShieldAlert className="size-4 text-warning" />
         <h2 className="text-[15px] font-semibold">{dashboard && needsMe ? "Your team needs your vote" : "Deletion requests"}</h2>
@@ -60,12 +60,12 @@ export function DeletionRequests({ dashboard }: { dashboard?: boolean }) {
                   {r.summary.detail && <p className="mt-0.5 text-[13px] break-words text-muted">{r.summary.detail}</p>}
                   <p className="mt-0.5 text-xs text-faint">{relativeTime(r.createdAt)}</p>
                   {r.reason && (
-                    <p className="mt-2 border-l-2 border-warning/50 pl-2.5 text-sm break-words">
-                      <span className="text-muted">Reason: </span>
-                      {r.reason}
-                    </p>
+                    <div className="mt-2.5 rounded-md bg-surface-2 px-3 py-2">
+                      <p className="text-[11.5px] text-muted">Reason</p>
+                      <p className="mt-0.5 text-sm break-words">{r.reason}</p>
+                    </div>
                   )}
-                  <div className="mt-2.5">
+                  <div className="mt-3">
                     <VoteChips r={r} />
                   </div>
                   {r.votes.some((v) => v.note) && (
