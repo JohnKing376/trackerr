@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { BellRing, CalendarCheck, CalendarClock, Code2, Eye, Flame, GraduationCap, LayoutGrid, Menu, MessageCircle, NotebookPen, RotateCcw, Target, Trophy, Users, X, BriefcaseBusiness, HeartHandshake } from "lucide-react";
+import { ArrowDown, BellRing, CalendarCheck, CalendarClock, Code2, Eye, Flame, GraduationCap, LayoutGrid, Menu, MessageCircle, NotebookPen, RotateCcw, Target, Trophy, Users, X, BriefcaseBusiness, HeartHandshake } from "lucide-react";
 import { ButtonLink } from "@/components/ui";
 import { Logo } from "@/components/Logo";
 import { useMe } from "@/lib/session";
@@ -134,32 +134,54 @@ export function Landing() {
         {/* Problem → solution */}
         <Section>
           <H2 sub="Most goals don't fail on day one. They fade quietly, somewhere around week two, when nobody's checking.">Motivation fades. Accountability keeps you moving.</H2>
-          <div className="mt-12 grid gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3">
+          <ul className="mt-12 grid gap-4 md:grid-cols-3">
             {[
-              { I: CalendarClock, t: "Goals without deadlines", b: "People set ambitious goals but never decide when they'll be done, so there's always tomorrow." },
-              { I: Eye, t: "Progress nobody sees", b: "Working alone makes it easy to put things off. Nobody notices, so nothing changes." },
-              { I: RotateCcw, t: "Plans without follow-through", b: "Plan, restart, abandon, repeat. The plan gets better every time. The progress doesn't." },
-            ].map((p) => (
-              <div key={p.t} className="bg-surface p-6">
-                <p.I className="size-5 text-faint" />
-                <h3 className="mt-4 font-semibold">{p.t}</h3>
-                <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{p.b}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {[
-              { I: Target, t: "Set meaningful milestones", b: "A goal, a start date and a deadline you choose. \"CSC 335 by January 10\" beats \"study more\".", cls: "bg-brand text-white", ic: "text-white/80", sub: "text-white/80" },
-              { I: NotebookPen, t: "Report what you actually accomplish", b: "Every weekday, a few honest sentences per milestone. Not a checkbox.", cls: "bg-surface border border-line", ic: "text-brand", sub: "text-muted" },
-              { I: Users, t: "Let your team keep you accountable", b: "Your team sees every update, reacts, and asks the question you were hoping nobody would.", cls: "bg-ink text-canvas", ic: "text-g2", sub: "text-canvas/70" },
+              {
+                pI: CalendarClock,
+                p: "Goals without deadlines",
+                pb: "People set big goals but never decide when they'll be done, so there's always tomorrow.",
+                I: Target,
+                t: "Set meaningful milestones",
+                b: "A goal, a start date and a deadline you choose. \"CSC 335 by January 10\" beats \"study more\".",
+              },
+              {
+                pI: Eye,
+                p: "Progress nobody sees",
+                pb: "Working alone makes it easy to put things off. Nobody notices, so nothing changes.",
+                I: NotebookPen,
+                t: "Report what you actually accomplish",
+                b: "Every weekday, a few honest sentences per milestone. Not a checkbox.",
+              },
+              {
+                pI: RotateCcw,
+                p: "Plans without follow-through",
+                pb: "Plan, restart, abandon, repeat. The plan gets better every time. The progress doesn't.",
+                I: Users,
+                t: "Let your team keep you accountable",
+                b: "Your team sees every update, reacts, and asks the question you were hoping nobody would.",
+              },
             ].map((c) => (
-              <div key={c.t} className={cn("rounded-xl p-6", c.cls)}>
-                <c.I className={cn("size-5", c.ic)} />
-                <h3 className="mt-6 text-lg font-semibold tracking-tight">{c.t}</h3>
-                <p className={cn("mt-2 text-[15px] leading-relaxed", c.sub)}>{c.b}</p>
-              </div>
+              <li key={c.t} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
+                <div className="bg-surface-2/60 px-6 pt-5 pb-6">
+                  <p className="flex items-center gap-2 text-sm font-medium text-muted">
+                    <c.pI className="size-4 shrink-0 text-faint" aria-hidden />
+                    {c.p}
+                  </p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-faint">{c.pb}</p>
+                </div>
+                <div className="relative flex-1 border-t border-line px-6 pt-7 pb-6">
+                  <span aria-hidden className="absolute -top-3.5 left-6 flex size-7 items-center justify-center rounded-full border border-line bg-surface text-brand">
+                    <ArrowDown className="size-3.5" />
+                  </span>
+                  <h3 className="flex items-start gap-2 text-lg font-semibold tracking-tight">
+                    <c.I className="mt-1 size-5 shrink-0 text-brand" aria-hidden />
+                    {c.t}
+                  </h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-muted">{c.b}</p>
+                </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </Section>
 
         {/* How it works */}
