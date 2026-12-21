@@ -76,7 +76,7 @@ export function ContributionGraph({
           ))}
           <div className="absolute flex" style={{ left: labelW, top: 16, gap }} onMouseLeave={() => setHover(null)}>
             {columns.map((col, ci) => (
-              <div key={ci} className="flex flex-col" style={{ gap }}>
+              <div key={ci} className="graph-col flex flex-col" style={{ gap, animationDelay: `${ci * 14}ms` }}>
                 {col.map((day) => {
                   const future = day > to;
                   const n = days[day] ?? 0;

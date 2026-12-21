@@ -1,4 +1,4 @@
-import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { forwardRef, useEffect, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { Link, type LinkProps } from "react-router-dom";
 import { cn } from "@/lib/cn";
 
@@ -179,9 +179,15 @@ export function EmptyState({ icon, title, body, action }: { icon?: ReactNode; ti
 export function ProgressBar({ value, tone = "brand", label }: { value: number; tone?: "brand" | "success" | "danger" | "warning"; label?: string }) {
   const pct = Math.max(0, Math.min(100, value));
   const color = { brand: "bg-brand", success: "bg-success", danger: "bg-danger", warning: "bg-warning" }[tone];
+  // Start empty and fill on the next frame, so bars grow in when they appear.
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-      <div className={cn("h-full rounded-full transition-[width] duration-500", color)} style={{ width: `${pct}%` }} />
+      <div className={cn("h-full rounded-full transition-[width] duration-700 ease-out", color)} style={{ width: `${shown ? pct : 0}%` }} />
     </div>
   );
 }

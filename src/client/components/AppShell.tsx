@@ -174,7 +174,11 @@ export function AppShell({ children }: { children?: ReactNode }) {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-16">{children ?? <Outlet />}</main>
+      <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-16">
+        <div key={loc.pathname} className="animate-rise">
+          {children ?? <Outlet />}
+        </div>
+      </main>
 
       {/* Mobile bottom nav */}
       <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
