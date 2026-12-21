@@ -77,8 +77,8 @@ export default function Milestones() {
               <li key={m.id} className="min-w-0">
                 <Link to={`/app/milestones/${m.id}`} className="block h-full min-w-0 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-line-strong">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h2 className="truncate font-medium">{m.name}</h2>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="break-words font-medium">{m.name}</h2>
                       <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                         {m.type === "daily" ? <Repeat className="size-3.5 shrink-0" /> : <CalendarRange className="size-3.5 shrink-0" />}
                         {m.type === "daily" ? (
