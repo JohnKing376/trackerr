@@ -9,6 +9,9 @@ import { daysLeftLabel, longDate, relativeTime, shortDate } from "@/lib/format";
 import { addDays, daysBetween } from "@shared/dates";
 import { Button, Card, EmptyState, Field, FormError, Input, PageHeader, Skeleton } from "@/components/ui";
 import { ConfirmDialog, Modal } from "@/components/ui/Modal";
+import { DeleteRequestDialog } from "@/components/DeleteRequestDialog";
+import { PendingDeletionBanner } from "@/components/PendingDeletion";
+import { usePendingDeletions } from "@/lib/deletions";
 import { useToast } from "@/components/ui/Toast";
 import { MilestoneStatus } from "@/components/MilestoneStatus";
 import { ReportCard } from "@/components/ReportCard";
@@ -27,6 +30,7 @@ export default function MilestoneDetail() {
   const nav = useNavigate();
   const toast = useToast();
   const q = useTeamQuery(["milestone", id], (t) => fetchers.milestone(t, id));
+  const pendingDeletion = usePendingDeletions().byTarget.get(id);
   const [extendOpen, setExtendOpen] = useState(false);
   const [newEnd, setNewEnd] = useState("");
   const [confirmExtend, setConfirmExtend] = useState(false);
@@ -57,25 +61,6 @@ export default function MilestoneDetail() {
       refresh();
     },
     onError: (e) => toast(errorMessage(e), "error"),
-  });
-  const del = useMutation({
-    mutationFn: () => call(client.teams[":teamId"].milestones[":id"].$delete({ param: { teamId, id } })),
-    onSuccess: (r) => {
-      setConfirmDelete(false);
-      if ("requested" in r) {
-        toast("Some of it covers days that have locked, so your teammates have to approve first. We've asked them. Track it in Team activity.");
-        refresh();
-        return;
-      }
-      toast("Milestone deleted.");
-      // Leave first so this page's query isn't refetched into a 404.
-      nav("/app/milestones", { replace: true });
-      refresh();
-    },
-    onError: (e) => {
-      setConfirmDelete(false);
-      toast(errorMessage(e), "error");
-    },
   });
 
   if (q.isLoading) return <Skeleton className="h-64" />;
@@ -111,13 +96,21 @@ export default function MilestoneDetail() {
                   </Button>
                 </>
               )}
-              <Button variant="secondary" onClick={() => setConfirmDelete(true)}>
-                <Trash2 className="size-4" /> Delete
-              </Button>
+              {!pendingDeletion && (
+                <Button variant="secondary" onClick={() => setConfirmDelete(true)}>
+                  <Trash2 className="size-4" /> Delete
+                </Button>
+              )}
             </>
           )
         }
       />
+
+      {pendingDeletion && (
+        <div className="mb-5">
+          <PendingDeletionBanner r={pendingDeletion} what="this milestone" />
+        </div>
+      )}
 
       {celebrate && (
         <div role="status" className="animate-rise mb-5 flex items-center gap-3 rounded-lg border border-success/30 bg-success-soft p-4">
@@ -235,15 +228,13 @@ export default function MilestoneDetail() {
         body="You'll stop reporting on this milestone, and your team will be told you finished it."
         confirmLabel="Mark completed"
       />
-      <ConfirmDialog
+      <DeleteRequestDialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
-        onConfirm={() => del.mutate()}
-        loading={del.isPending}
-        tone="danger"
-        title="Delete this milestone?"
-        body="This permanently deletes the milestone and all its reports, reactions and questions. If it was active on a day that has already locked, reported or skipped, every other member of the team has to approve first."
-        confirmLabel="Delete milestone"
+        kind="milestone"
+        targetId={m.id}
+        name={m.name}
+        onDeleted={() => nav("/app/milestones", { replace: true })}
       />
     </div>
   );

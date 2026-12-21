@@ -63,7 +63,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      <DeletionRequests onlyNeedingMyVote />
+      <DeletionRequests dashboard />
 
       <section aria-label="Your stats" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {dash.isLoading || !dash.data ? (

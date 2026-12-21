@@ -10,7 +10,10 @@ import type { ReportThread } from "@/lib/queries";
 import { cn } from "@/lib/cn";
 import { longDate, relativeTime } from "@/lib/format";
 import { Avatar, Badge, Button, Field, Textarea, FormError } from "./ui";
-import { ConfirmDialog, Modal } from "./ui/Modal";
+import { Modal } from "./ui/Modal";
+import { DeleteRequestDialog } from "./DeleteRequestDialog";
+import { PendingBadge } from "./PendingDeletion";
+import { usePendingDeletions } from "@/lib/deletions";
 import { useToast } from "./ui/Toast";
 
 const REACTIONS = [
@@ -36,6 +39,7 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
   const [flagOpen, setFlagOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const isMine = me?.id === report.userId;
+  const pendingDeletion = usePendingDeletions().byTarget.get(report.id);
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["team", teamId] });
 
@@ -61,19 +65,6 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
     },
     onError: (e) => toast(errorMessage(e), "error"),
   });
-  const del = useMutation({
-    mutationFn: () => call(client.teams[":teamId"].reports[":reportId"].$delete({ param: { teamId, reportId: report.id } })),
-    onSuccess: (r) => {
-      setConfirmDelete(false);
-      toast("requested" in r ? "This day has locked, so your teammates have to approve deleting it. We've asked them." : "Entry deleted.");
-      refresh();
-    },
-    onError: (e) => {
-      setConfirmDelete(false);
-      toast(errorMessage(e), "error");
-    },
-  });
-
   const composer = (placeholder: string) => (
     <form
       className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-start"
@@ -128,6 +119,11 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
             {longDate(report.reportDate)} <span aria-hidden>/</span> {relativeTime(report.createdAt)}
             {report.updatedAt && <span> (edited)</span>}
           </p>
+          {pendingDeletion && (
+            <div className="mt-1.5" title={pendingDeletion.reason ? `Reason: ${pendingDeletion.reason}` : undefined}>
+              <PendingBadge />
+            </div>
+          )}
           <p className={cn("mt-2 whitespace-pre-wrap break-words text-[14.5px] leading-relaxed text-ink", compact && "line-clamp-3")}>{report.body}</p>
 
           {!compact && (
@@ -175,7 +171,7 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
                     </button>
                   </>
                 )}
-                {isMine && (
+                {isMine && !pendingDeletion && (
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(true)}
@@ -231,16 +227,7 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
         </div>
       </div>
       <FlagDialog open={flagOpen} onClose={() => setFlagOpen(false)} reportId={report.id} author={report.authorName} />
-      <ConfirmDialog
-        open={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
-        onConfirm={() => del.mutate()}
-        loading={del.isPending}
-        tone="danger"
-        title="Delete this entry?"
-        body="This permanently deletes the entry along with its reactions and questions. Once a day has locked (08:00 the next morning), every other member of the team has to approve before it's deleted."
-        confirmLabel="Delete entry"
-      />
+      <DeleteRequestDialog open={confirmDelete} onClose={() => setConfirmDelete(false)} kind="report" targetId={report.id} name={`${report.milestoneName ?? "Free-form update"}, ${longDate(report.reportDate)}`} />
     </article>
   );
 }

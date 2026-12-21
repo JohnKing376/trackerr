@@ -38,7 +38,7 @@ export function notificationText(n: N): string {
     case "deletion_approved":
       return `Your team approved deleting "${d.title}". It's been deleted.`;
     case "deletion_rejected":
-      return `Your request to delete "${d.title}" was rejected. Nothing was deleted.`;
+      return `Your request to delete "${d.title}" was rejected.${d.note ? ` "${d.note}"` : ""} Nothing was deleted.`;
     default:
       return "New activity.";
   }

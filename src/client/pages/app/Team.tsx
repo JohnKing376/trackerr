@@ -344,8 +344,9 @@ function DangerZone() {
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
+  const members = useTeamQuery(["team"], fetchers.team).data?.members.length ?? 0;
   const del = useMutation({
-    mutationFn: () => call(client.teams[":teamId"].$delete({ param: { teamId } })),
+    mutationFn: () => call(client.teams[":teamId"].$delete(rpc({ param: { teamId }, query: { confirm: typed.trim() } }))),
     onSuccess: async () => {
       // Refresh the team list first so the provider falls back to the next team (or onboarding if none left).
       await qc.refetchQueries({ queryKey: ["me"] });
@@ -377,7 +378,7 @@ function DangerZone() {
             <Button variant="secondary" onClick={close}>
               Cancel
             </Button>
-            <Button variant="danger" loading={del.isPending} disabled={typed !== team?.name} onClick={() => del.mutate()}>
+            <Button variant="danger" loading={del.isPending} disabled={typed.trim() !== team?.name.trim()} onClick={() => del.mutate()}>
               Delete team
             </Button>
           </>
@@ -385,7 +386,25 @@ function DangerZone() {
       >
         <div className="space-y-3">
           <FormError message={del.error ? errorMessage(del.error) : null} />
-          <Field label={`Type "${team?.name}" to confirm`}>{(p) => <Input {...p} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />}</Field>
+          <p className="text-sm text-muted">
+            This deletes <strong className="text-ink">{team?.name}</strong> for all {members} {members === 1 ? "member" : "members"}, with every milestone, report, reaction and question in it. There's no undo and no backup.
+          </p>
+          <Field label={`Type the team name, ${team?.name}, to confirm`} hint="Type it out; pasting is turned off here.">
+            {(p) => (
+              <Input
+                {...p}
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                onPaste={(e) => e.preventDefault()}
+                onDrop={(e) => e.preventDefault()}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                placeholder={team?.name}
+              />
+            )}
+          </Field>
         </div>
       </Modal>
     </Card>

@@ -6,6 +6,8 @@ import { daysLeftLabel, plural, shortDate } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, PageHeader, ProgressBar, Skeleton, Tabs } from "@/components/ui";
 import { MilestoneModal } from "@/components/MilestoneModal";
 import { MilestoneStatus } from "@/components/MilestoneStatus";
+import { PendingBadge } from "@/components/PendingDeletion";
+import { usePendingDeletions } from "@/lib/deletions";
 import { daysBetween } from "@shared/dates";
 
 type Filter = "active" | "completed" | "failed";
@@ -15,6 +17,7 @@ export default function Milestones() {
   const [open, setOpen] = useState(params.get("new") === "1");
   const [filter, setFilter] = useState<Filter>("active");
   const q = useTeamQuery(["milestones", "me"], (t) => fetchers.milestones(t));
+  const pending = usePendingDeletions().byTarget;
   const today = useTeamQuery(["today"], fetchers.today);
   useEffect(() => {
     if (params.get("new")) setParams({}, { replace: true });
@@ -91,7 +94,10 @@ export default function Milestones() {
                         {m.extendedAt && <Badge className="ml-1">Extended</Badge>}
                       </p>
                     </div>
-                    <MilestoneStatus status={m.status} />
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <MilestoneStatus status={m.status} />
+                      {pending.has(m.id) && <PendingBadge />}
+                    </span>
                   </div>
                   {m.description && <p className="mt-2 line-clamp-2 break-words text-sm text-muted">{m.description}</p>}
                   <div className="mt-4">

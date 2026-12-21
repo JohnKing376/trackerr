@@ -7,7 +7,9 @@ import { fetchers } from "@/lib/queries";
 import { applyTheme, type Theme } from "@/lib/theme";
 import { cn } from "@/lib/cn";
 import { Badge, Button, Card, Field, FormError, Input, PageHeader } from "@/components/ui";
-import { ConfirmDialog } from "@/components/ui/Modal";
+import { DeleteRequestDialog } from "@/components/DeleteRequestDialog";
+import { PendingDeletionBanner } from "@/components/PendingDeletion";
+import { usePendingDeletions } from "@/lib/deletions";
 import { useToast } from "@/components/ui/Toast";
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
@@ -58,18 +60,7 @@ export default function Settings() {
     onError: (e) => toast(errorMessage(e), "error"),
   });
 
-  const reset = useMutation({
-    mutationFn: () => call(client.teams[":teamId"]["my-data"].$delete({ param: { teamId } })),
-    onSuccess: (r) => {
-      setConfirmReset(false);
-      toast("requested" in r ? "Some of it covers days that have locked, so your teammates have to approve first. We've asked them. Track it in Team activity." : "Your milestones and entries were deleted.");
-      qc.invalidateQueries({ queryKey: ["team", teamId] });
-    },
-    onError: (e) => {
-      setConfirmReset(false);
-      toast(errorMessage(e), "error");
-    },
-  });
+  const pendingReset = usePendingDeletions().myReset;
 
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
@@ -194,23 +185,18 @@ export default function Settings() {
       {team && (
         <Section title="Reset my data" description={`Wipe everything you've logged in ${team.name}.`}>
           <p className="break-words text-sm text-muted">
-            Deletes all your milestones and daily entries in <strong className="text-ink">{team.name}</strong>, including the reactions and questions on them. Your account, your other teams and other members' data aren't touched. If any of it covers a day that has locked, reported or skipped, every other member of the team has to approve first. This can't be undone.
+            Deletes all your milestones and daily entries in <strong className="text-ink">{team.name}</strong>, including the reactions and questions on them. Your account, your other teams and other members' data aren't touched. Every other member of the team has to approve first, and nothing is deleted until they do. This can't be undone.
           </p>
-          <Button variant="danger" onClick={() => setConfirmReset(true)}>
-            <Trash2 className="size-4" /> Reset my data
-          </Button>
+          {pendingReset ? (
+            <PendingDeletionBanner r={pendingReset} what="all your milestones and entries" />
+          ) : (
+            <Button variant="danger" onClick={() => setConfirmReset(true)}>
+              <Trash2 className="size-4" /> Reset my data
+            </Button>
+          )}
         </Section>
       )}
-      <ConfirmDialog
-        open={confirmReset}
-        onClose={() => setConfirmReset(false)}
-        onConfirm={() => reset.mutate()}
-        loading={reset.isPending}
-        tone="danger"
-        title="Delete all your milestones and entries?"
-        body={`Everything you've logged in ${team?.name ?? "this team"} is permanently deleted.`}
-        confirmLabel="Reset everything"
-      />
+      <DeleteRequestDialog open={confirmReset} onClose={() => setConfirmReset(false)} kind="reset" name={team?.name} />
     </div>
   );
 }
