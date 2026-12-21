@@ -20,6 +20,7 @@ export const fetchers = {
   review: (teamId: string, week?: string) => call(client.teams[":teamId"].review.$get(rpc({ ...t(teamId), query: week ? { week } : {} }))),
   flags: (teamId: string, status: "open" | "resolved") => call(client.teams[":teamId"].flags.$get(rpc({ ...t(teamId), query: { status } }))),
   invites: (teamId: string) => call(client.teams[":teamId"].invites.$get(rpc(t(teamId)))),
+  deletionRequests: (teamId: string) => call(client.teams[":teamId"]["deletion-requests"].$get({ param: { teamId } })),
   notifications: () => call(client.me.notifications.$get()),
   integrations: () => call(client.me.integrations.$get()),
 };

@@ -7,6 +7,7 @@ import { fetchers, useTeamQuery, type FeedResponse } from "@/lib/queries";
 import { relativeTime, shortDate } from "@/lib/format";
 import { Avatar, Button, Card, EmptyState, Input, PageHeader, Select, Skeleton } from "@/components/ui";
 import { ReportCard } from "@/components/ReportCard";
+import { DeletionRequests } from "@/components/DeletionRequests";
 
 type Item = FeedResponse["items"][number];
 
@@ -37,6 +38,7 @@ export default function TeamActivity() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Team activity" description="What everyone's been working on. React, ask questions, keep each other honest." />
+      <DeletionRequests />
       <div className="mb-4 grid gap-2 sm:grid-cols-3">
         <label className="sr-only" htmlFor="f-member">
           Member

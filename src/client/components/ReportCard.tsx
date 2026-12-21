@@ -63,9 +63,9 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
   });
   const del = useMutation({
     mutationFn: () => call(client.teams[":teamId"].reports[":reportId"].$delete({ param: { teamId, reportId: report.id } })),
-    onSuccess: () => {
+    onSuccess: (r) => {
       setConfirmDelete(false);
-      toast("Entry deleted.");
+      toast("requested" in r ? "This day has locked, so your teammates have to approve deleting it. We've asked them." : "Entry deleted.");
       refresh();
     },
     onError: (e) => {
@@ -238,7 +238,7 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
         loading={del.isPending}
         tone="danger"
         title="Delete this entry?"
-        body="This permanently deletes the entry along with its reactions and questions. It can't be undone."
+        body="This permanently deletes the entry along with its reactions and questions. Once a day has locked (08:00 the next morning), every other member of the team has to approve before it's deleted."
         confirmLabel="Delete entry"
       />
     </article>

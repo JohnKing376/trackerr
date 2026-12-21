@@ -60,7 +60,13 @@ export default function MilestoneDetail() {
   });
   const del = useMutation({
     mutationFn: () => call(client.teams[":teamId"].milestones[":id"].$delete({ param: { teamId, id } })),
-    onSuccess: () => {
+    onSuccess: (r) => {
+      setConfirmDelete(false);
+      if ("requested" in r) {
+        toast("Some of it is from days that have locked, so your teammates have to approve first. We've asked them. Track it in Team activity.");
+        refresh();
+        return;
+      }
       toast("Milestone deleted.");
       // Leave first so this page's query isn't refetched into a 404.
       nav("/app/milestones", { replace: true });
@@ -236,7 +242,7 @@ export default function MilestoneDetail() {
         loading={del.isPending}
         tone="danger"
         title="Delete this milestone?"
-        body="This permanently deletes the milestone and all its reports, reactions and questions. It can't be undone."
+        body="This permanently deletes the milestone and all its reports, reactions and questions. If any of its reports are from a day that has locked, every other member of the team has to approve first."
         confirmLabel="Delete milestone"
       />
     </div>

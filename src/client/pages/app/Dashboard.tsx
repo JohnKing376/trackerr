@@ -12,6 +12,7 @@ import { ContributionGraph } from "@/components/ContributionGraph";
 import { ReportCard } from "@/components/ReportCard";
 import { ReportModal, type ReportTarget } from "@/components/ReportModal";
 import { MilestoneModal } from "@/components/MilestoneModal";
+import { DeletionRequests } from "@/components/DeletionRequests";
 
 function useStreakBump(value: number | undefined, teamId: string) {
   const [bump, setBump] = useState(false);
@@ -61,6 +62,8 @@ export default function Dashboard() {
           </p>
         </div>
       )}
+
+      <DeletionRequests onlyNeedingMyVote />
 
       <section aria-label="Your stats" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {dash.isLoading || !dash.data ? (
