@@ -79,10 +79,13 @@ function Nav() {
   );
 }
 
+/** At least one screen tall (below the sticky nav) from tablet up, content centred. */
+const FULL = "md:flex md:min-h-[calc(100dvh-4rem)] md:flex-col md:justify-center";
+
 function Section({ id, className, children }: { id?: string; className?: string; children: React.ReactNode }) {
   return (
-    <section id={id} className={cn("scroll-mt-20 px-5 py-20 sm:py-28", className)}>
-      <div className="mx-auto max-w-6xl">{children}</div>
+    <section id={id} className={cn("scroll-mt-16 px-5 py-20 sm:py-28", FULL, className)}>
+      <div className="mx-auto w-full max-w-6xl">{children}</div>
     </section>
   );
 }
@@ -103,7 +106,7 @@ export function Landing() {
       <Nav />
       <main>
         {/* Hero */}
-        <section className="relative overflow-hidden px-5 pt-16 pb-10 sm:pt-24">
+        <section className={cn("relative overflow-hidden px-5 pt-16 pb-10 sm:pt-24", FULL)}>
           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[linear-gradient(to_right,var(--line)_1px,transparent_1px),linear-gradient(to_bottom,var(--line)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_0%,black,transparent)] bg-[size:44px_44px] opacity-60" />
           <div className="relative mx-auto max-w-6xl">
             <div className="max-w-3xl">
@@ -249,7 +252,7 @@ export function Landing() {
           <H2 center sub="Every screen below is the real interface, filled with sample data.">
             See it in practice.
           </H2>
-          <div className="mt-16 space-y-20 sm:space-y-28">
+          <div className="mt-16 space-y-20 sm:space-y-28 md:mt-0 md:space-y-0">
             {[
               { t: "Your dashboard, every morning", b: "Your streak, today's reports, upcoming deadlines and what your team did. One screen, no hunting.", v: <DemoDashboard />, url: "trackerr.app/app/dashboard" },
               { t: "Milestones you own", b: "Duration or daily. Extend a deadline once, before it passes, and the team sees it. Miss it, and it's marked Failed.", v: <DemoMilestones />, url: "trackerr.app/app/milestones" },
@@ -258,7 +261,7 @@ export function Landing() {
               { t: "Friendly competition", b: "Ranked by days reported, with streaks beside them. The weekly board resets on Monday so newcomers can win.", v: <DemoLeaderboard />, url: "trackerr.app/app/team/leaderboard" },
               { t: "A year of showing up", b: "Every report you write fills in a square. Built from your real reports, never made up.", v: <DemoGraph />, url: "trackerr.app/app/profile" },
             ].map((s, i) => (
-              <div key={s.t} className={cn("grid items-center gap-8 lg:gap-14", i === 0 ? "lg:grid-cols-1" : "lg:grid-cols-[5fr_7fr]")}>
+              <div key={s.t} className={cn("grid items-center gap-8 md:min-h-[calc(100dvh-4rem)] md:content-center md:py-16 lg:gap-14", i === 0 ? "lg:grid-cols-1" : "lg:grid-cols-[5fr_7fr]")}>
                 <Reveal from={i === 0 ? "up" : i % 2 === 1 ? "right" : "left"} className={cn(i % 2 === 1 && "lg:order-2", i === 0 && "max-w-xl")}>
                   <h3 className="text-[24px] font-semibold tracking-tight">{s.t}</h3>
                   <p className="mt-3 text-[16px] leading-relaxed text-muted">{s.b}</p>
@@ -317,7 +320,7 @@ export function Landing() {
         </Section>
 
         {/* Final CTA */}
-        <section className="px-5 py-24 sm:py-32">
+        <section className={cn("px-5 py-24 sm:py-32", FULL)}>
           <Reveal from="scale" className="mx-auto max-w-4xl rounded-2xl bg-ink px-6 py-16 text-center text-canvas sm:px-12">
             <h2 className="text-[30px] leading-[1.1] font-semibold tracking-[-0.025em] text-balance sm:text-[44px]">You already know what you want to achieve. Now make it happen.</h2>
             <p className="mx-auto mt-5 max-w-lg text-[17px] text-canvas/70">Create your team, invite your people and start making visible progress.</p>
