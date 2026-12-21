@@ -95,6 +95,7 @@ docs/PRODUCT.md      Product rules and open decisions
 - One deadline extension per milestone, only before the deadline passes.
 - Duration milestones past their deadline are marked Failed by the cron job and the team is notified.
 - A confirmed flag locks a member out of reporting until Monday.
+- Reports and milestones written offline sync later and are judged by when they were written, within 72 hours.
 - Each week a rotating host sets a shared topic. Optional notes on it are open until Monday 08:00 and count toward streaks.
 - Deleting an entry, a milestone or all your data needs a reason and approval from every other team member. Deleting a team needs the admin to type its name.
 

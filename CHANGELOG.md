@@ -7,6 +7,8 @@ All notable changes to Trackerr. Versions follow [Semantic Versioning](https://s
 ### Added
 - **Weekly topic.** One shared topic per team each week, alongside personal milestones. Hosting rotates through members in join order; the host (or an admin) sets the topic, a guiding question and an optional link. Everyone can post one note on it — optional, editable until 08:00 the Monday after the weekend review. A note counts toward your streak on the day you first post it (leaderboards still count milestone reports only). Notes get reactions, questions and flags like reports, appear in the activity feed and on the weekly review, and past topics collect on the Weekly topic page.
 
+- **Offline entries.** Trackerr opens without a connection, and members can write daily reports and create milestones offline. Entries wait in an on-device queue and sync in order when the device is back online. Each one is judged by when it was written, with the same rules as online (weekday, 00:00–08:00 window in team time, own active milestone, one per day, lockouts). Captures must fall between the device's last contact and the sync, can't be in the future, and must sync within 72 hours. A status pill shows offline, waiting, syncing or couldn't-sync entries with the reason. Synced reports are labelled "added offline" and count toward the streak for the day they were written. Logging out warns about unsynced entries and clears cached data.
+
 ### Changed
 - Landing page: each problem is paired with its fix in one card, sections fill the screen from tablet width up, and the hero and showcase rows animate in.
 - Small in-app animations: pages ease in, progress bars fill, stat numbers count up, the activity graph fills in.

@@ -22,6 +22,7 @@ A person can be in several teams. Streaks and leaderboard positions are per team
 - **Marking for others:** impossible in the app; only account sharing allows it. Members flag suspicious reports, the admin decides, and a confirmed case locks the person out until Monday.
 - **Deleting:** every delete of an entry, a milestone or all your data is a request with a reason. It stays visible until every other member approves; one rejection keeps it. Teams of one delete straight away. Deleting a team needs the admin to type its name.
 - **Weekly topic:** one shared topic per team per week. Hosting rotates through members. Notes are optional, one per person, editable until Monday 08:00 after the review, and count toward the streak on the day they are first posted (not the leaderboard).
+- **Offline:** reports and new milestones can be written offline and sync later, judged by capture time with the online rules. Captures must be after the device last reached the server, not in the future, and sync within 72 hours (`offlineMaxHours`). Synced entries are labelled "added offline". Offline complete/extend/edit of synced entries come later.
 - **Weekend review:** no daily reports on weekends. The review page summarises the week and links to an external Meet/Zoom call.
 - **Reminders:** an evening WhatsApp message to members who haven't reported. At most one per team per day.
 
