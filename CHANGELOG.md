@@ -2,6 +2,16 @@
 
 All notable changes to Trackerr. Versions follow [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- **Weekly topic.** One shared topic per team each week, alongside personal milestones. Hosting rotates through members in join order; the host (or an admin) sets the topic, a guiding question and an optional link. Everyone can post one note on it — optional, editable until 08:00 the Monday after the weekend review. A note counts toward your streak on the day you first post it (leaderboards still count milestone reports only). Notes get reactions, questions and flags like reports, appear in the activity feed and on the weekly review, and past topics collect on the Weekly topic page.
+
+### Changed
+- Landing page: each problem is paired with its fix in one card, sections fill the screen from tablet width up, and the hero and showcase rows animate in.
+- Small in-app animations: pages ease in, progress bars fill, stat numbers count up, the activity graph fills in.
+- Calmer design for pending deletions.
+
 ## [1.0.1] — 2026-12-21
 
 ### Changed

@@ -21,6 +21,7 @@ A person can be in several teams. Streaks and leaderboard positions are per team
 - **Leaderboards:** all-time (total weekdays reported) and this week (resets Monday).
 - **Marking for others:** impossible in the app; only account sharing allows it. Members flag suspicious reports, the admin decides, and a confirmed case locks the person out until Monday.
 - **Deleting:** every delete of an entry, a milestone or all your data is a request with a reason. It stays visible until every other member approves; one rejection keeps it. Teams of one delete straight away. Deleting a team needs the admin to type its name.
+- **Weekly topic:** one shared topic per team per week. Hosting rotates through members. Notes are optional, one per person, editable until Monday 08:00 after the review, and count toward the streak on the day they are first posted (not the leaderboard).
 - **Weekend review:** no daily reports on weekends. The review page summarises the week and links to an external Meet/Zoom call.
 - **Reminders:** an evening WhatsApp message to members who haven't reported. At most one per team per day.
 
