@@ -130,3 +130,25 @@ body {
 }
 
 dialog::backdrop { background: rgb(9 11 16 / 0.45); }
+
+/* iOS Safari gives date inputs an intrinsic width that ignores w-full and
+   overflows narrow containers. Reset the native look so they size like text inputs. */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  line-height: 2.5rem;
+}
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.6;
+  cursor: pointer;
+}
+.dark input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
