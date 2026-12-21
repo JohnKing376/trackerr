@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CalendarCheck, Flag, LayoutDashboard, LogOut, Menu, Settings, Target, Trophy, User, Users, Activity, X, ChevronsUpDown } from "lucide-react";
 import { call, client } from "@/lib/api";
+import { clearDrafts } from "@/lib/drafts";
 import { useMe, useTeam } from "@/lib/session";
 import { cn } from "@/lib/cn";
 import { Logo } from "./Logo";
@@ -78,6 +79,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const logout = useMutation({
     mutationFn: () => call(client.auth.logout.$post()),
     onSuccess: () => {
+      clearDrafts();
       qc.clear();
       nav("/login");
     },

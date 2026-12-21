@@ -6,6 +6,9 @@ import { ApiError } from "./lib/api";
 import { ToastProvider } from "./components/ui/Toast";
 import { App } from "./App";
 import "./styles.css";
+import { clearDrafts } from "./lib/drafts";
+
+clearDrafts(true); // drop drafts older than a week
 
 const queryClient = new QueryClient({
   defaultOptions: {
