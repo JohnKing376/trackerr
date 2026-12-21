@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, CheckCircle2, PartyPopper } from "lucide-react";
+import { CalendarPlus, CheckCircle2, PartyPopper, Trash2 } from "lucide-react";
 import { call, client, errorMessage , rpc} from "@/lib/api";
 import { useTeam } from "@/lib/session";
 import { fetchers, useTeamQuery } from "@/lib/queries";
@@ -24,12 +24,14 @@ export default function MilestoneDetail() {
   const { id = "" } = useParams();
   const { teamId } = useTeam();
   const qc = useQueryClient();
+  const nav = useNavigate();
   const toast = useToast();
   const q = useTeamQuery(["milestone", id], (t) => fetchers.milestone(t, id));
   const [extendOpen, setExtendOpen] = useState(false);
   const [newEnd, setNewEnd] = useState("");
   const [confirmExtend, setConfirmExtend] = useState(false);
   const [confirmDone, setConfirmDone] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["team", teamId] });
@@ -56,6 +58,19 @@ export default function MilestoneDetail() {
     },
     onError: (e) => toast(errorMessage(e), "error"),
   });
+  const del = useMutation({
+    mutationFn: () => call(client.teams[":teamId"].milestones[":id"].$delete({ param: { teamId, id } })),
+    onSuccess: () => {
+      toast("Milestone deleted.");
+      // Leave first so this page's query isn't refetched into a 404.
+      nav("/app/milestones", { replace: true });
+      refresh();
+    },
+    onError: (e) => {
+      setConfirmDelete(false);
+      toast(errorMessage(e), "error");
+    },
+  });
 
   if (q.isLoading) return <Skeleton className="h-64" />;
   if (q.error || !q.data)
@@ -76,16 +91,22 @@ export default function MilestoneDetail() {
         title={m.name}
         description={m.isOwner ? undefined : `${m.ownerName}'s milestone`}
         actions={
-          m.isOwner &&
-          m.status === "active" && (
+          m.isOwner && (
             <>
-              {m.type === "duration" && (
-                <Button variant="secondary" disabled={!canExtend} title={m.extendedAt ? "Already extended once" : undefined} onClick={() => setExtendOpen(true)}>
-                  <CalendarPlus className="size-4" /> {m.extendedAt ? "Extension used" : "Extend deadline"}
-                </Button>
+              {m.status === "active" && (
+                <>
+                  {m.type === "duration" && (
+                    <Button variant="secondary" disabled={!canExtend} title={m.extendedAt ? "Already extended once" : undefined} onClick={() => setExtendOpen(true)}>
+                      <CalendarPlus className="size-4" /> {m.extendedAt ? "Extension used" : "Extend deadline"}
+                    </Button>
+                  )}
+                  <Button onClick={() => setConfirmDone(true)}>
+                    <CheckCircle2 className="size-4" /> Mark completed
+                  </Button>
+                </>
               )}
-              <Button onClick={() => setConfirmDone(true)}>
-                <CheckCircle2 className="size-4" /> Mark completed
+              <Button variant="secondary" onClick={() => setConfirmDelete(true)}>
+                <Trash2 className="size-4" /> Delete
               </Button>
             </>
           )
@@ -103,7 +124,7 @@ export default function MilestoneDetail() {
         <div className="min-w-0 space-y-6">
           {m.description && (
             <Card className="p-5">
-              <p className="whitespace-pre-wrap text-sm leading-relaxed">{m.description}</p>
+              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.description}</p>
             </Card>
           )}
           <Card as="section">
@@ -119,7 +140,7 @@ export default function MilestoneDetail() {
             )}
           </Card>
         </div>
-        <aside className="space-y-6">
+        <aside className="min-w-0 space-y-6">
           <Card className="p-5">
             <dl className="space-y-3 text-sm">
               <Row label="Status">
@@ -208,6 +229,16 @@ export default function MilestoneDetail() {
         body="You'll stop reporting on this milestone, and your team will be told you finished it."
         confirmLabel="Mark completed"
       />
+      <ConfirmDialog
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={() => del.mutate()}
+        loading={del.isPending}
+        tone="danger"
+        title="Delete this milestone?"
+        body="This permanently deletes the milestone and all its reports, reactions and questions. It can't be undone."
+        confirmLabel="Delete milestone"
+      />
     </div>
   );
 }
@@ -215,8 +246,8 @@ export default function MilestoneDetail() {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <dt className="text-muted">{label}</dt>
-      <dd className="text-right">{children}</dd>
+      <dt className="shrink-0 text-muted">{label}</dt>
+      <dd className="min-w-0 break-words text-right">{children}</dd>
     </div>
   );
 }

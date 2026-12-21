@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { call, client, errorMessage , rpc} from "@/lib/api";
-import { useMe } from "@/lib/session";
+import { useMe, useTeam } from "@/lib/session";
 import { fetchers } from "@/lib/queries";
 import { applyTheme, type Theme } from "@/lib/theme";
 import { cn } from "@/lib/cn";
 import { Badge, Button, Card, Field, FormError, Input, PageHeader } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
@@ -32,6 +33,7 @@ const zones = (() => {
 export default function Settings() {
   const me = useMe().data!;
   const u = me.user!;
+  const { team, teamId } = useTeam();
   const qc = useQueryClient();
   const toast = useToast();
   const integrations = useQuery({ queryKey: ["integrations"], queryFn: fetchers.integrations });
@@ -41,6 +43,7 @@ export default function Settings() {
   const [phone, setPhone] = useState(u.whatsappNumber ?? "");
   const [optIn, setOptIn] = useState(u.whatsappOptIn);
   const [inApp, setInApp] = useState(u.notifyInApp);
+  const [confirmReset, setConfirmReset] = useState(false);
   useEffect(() => {
     setName(u.name);
     setTimezone(u.timezone ?? "");
@@ -53,6 +56,19 @@ export default function Settings() {
       toast("Settings saved.");
     },
     onError: (e) => toast(errorMessage(e), "error"),
+  });
+
+  const reset = useMutation({
+    mutationFn: () => call(client.teams[":teamId"]["my-data"].$delete({ param: { teamId } })),
+    onSuccess: () => {
+      setConfirmReset(false);
+      toast("Your milestones and entries were deleted.");
+      qc.invalidateQueries({ queryKey: ["team", teamId] });
+    },
+    onError: (e) => {
+      setConfirmReset(false);
+      toast(errorMessage(e), "error");
+    },
   });
 
   const [cur, setCur] = useState("");
@@ -174,6 +190,27 @@ export default function Settings() {
           </Button>
         </form>
       </Section>
+
+      {team && (
+        <Section title="Reset my data" description={`Wipe everything you've logged in ${team.name}.`}>
+          <p className="break-words text-sm text-muted">
+            Deletes all your milestones and daily entries in <strong className="text-ink">{team.name}</strong>, including the reactions and questions on them. Your account, your other teams and other members' data aren't touched. This can't be undone.
+          </p>
+          <Button variant="danger" onClick={() => setConfirmReset(true)}>
+            <Trash2 className="size-4" /> Reset my data
+          </Button>
+        </Section>
+      )}
+      <ConfirmDialog
+        open={confirmReset}
+        onClose={() => setConfirmReset(false)}
+        onConfirm={() => reset.mutate()}
+        loading={reset.isPending}
+        tone="danger"
+        title="Delete all your milestones and entries?"
+        body={`Everything you've logged in ${team?.name ?? "this team"} is permanently deleted.`}
+        confirmLabel="Reset everything"
+      />
     </div>
   );
 }
