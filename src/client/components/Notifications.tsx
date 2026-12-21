@@ -39,6 +39,12 @@ export function notificationText(n: N): string {
       return `Your team approved deleting "${d.title}". It's been deleted.`;
     case "deletion_rejected":
       return `Your request to delete "${d.title}" was rejected.${d.note ? ` "${d.note}"` : ""} Nothing was deleted.`;
+    case "topic_host":
+      return `You're hosting this week's topic in ${n.teamName ?? "your team"}. Pick something everyone can explore.`;
+    case "topic_set":
+      return `${d.by} set this week's topic: "${d.title}".`;
+    case "topic_note":
+      return `${d.from} posted a note on "${d.title}".`;
     default:
       return "New activity.";
   }

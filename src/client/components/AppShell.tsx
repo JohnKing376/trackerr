@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck, Flag, LayoutDashboard, LogOut, Menu, Settings, Target, Trophy, User, Users, Activity, X, ChevronsUpDown } from "lucide-react";
+import { BookOpen, CalendarCheck, Flag, LayoutDashboard, LogOut, Menu, Settings, Target, Trophy, User, Users, Activity, X, ChevronsUpDown } from "lucide-react";
 import { call, client } from "@/lib/api";
 import { clearDrafts } from "@/lib/drafts";
 import { useMe, useTeam } from "@/lib/session";
@@ -15,6 +15,7 @@ const main = [
   { to: "/app/milestones", label: "My milestones", Icon: Target },
   { to: "/app/team/activity", label: "Team activity", Icon: Activity },
   { to: "/app/team/leaderboard", label: "Leaderboard", Icon: Trophy },
+  { to: "/app/topics", label: "Weekly topic", Icon: BookOpen },
   { to: "/app/team/review", label: "Weekly review", Icon: CalendarCheck },
   { to: "/app/profile", label: "My profile", Icon: User },
 ];

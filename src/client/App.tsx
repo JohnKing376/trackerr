@@ -20,6 +20,7 @@ const Profile = lazy(() => import("./pages/app/Profile"));
 const Settings = lazy(() => import("./pages/app/Settings"));
 const Flags = lazy(() => import("./pages/app/Flags"));
 const Welcome = lazy(() => import("./pages/app/Welcome"));
+const Topics = lazy(() => import("./pages/app/Topics"));
 
 function FullPageSpinner() {
   return (
@@ -95,6 +96,8 @@ export function App() {
         <Route path="team/activity" element={<TeamActivity />} />
         <Route path="team/leaderboard" element={<Leaderboard />} />
         <Route path="team/review" element={<Review />} />
+        <Route path="topics" element={<Topics />} />
+        <Route path="topics/:id" element={<Topics />} />
         <Route path="members/:userId" element={<Profile />} />
         <Route path="profile" element={<Profile />} />
         <Route path="settings" element={<Settings />} />

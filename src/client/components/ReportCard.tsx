@@ -106,8 +106,12 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-sm">
             <span className="font-medium text-ink">{report.authorName}</span>
-            <span className="text-muted">reported on</span>
-            {report.milestoneId ? (
+            <span className="text-muted">{report.topicId ? "wrote about" : "reported on"}</span>
+            {report.topicId ? (
+              <Link to={`/app/topics/${report.topicId}`} className="font-medium break-words text-brand-ink hover:underline">
+                Weekly topic: {report.topicTitle}
+              </Link>
+            ) : report.milestoneId ? (
               <Link to={`/app/milestones/${report.milestoneId}`} className="min-w-0 break-words font-medium text-brand-ink hover:underline">
                 {report.milestoneName}
               </Link>

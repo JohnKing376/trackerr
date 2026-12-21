@@ -21,6 +21,9 @@ export const fetchers = {
   flags: (teamId: string, status: "open" | "resolved") => call(client.teams[":teamId"].flags.$get(rpc({ ...t(teamId), query: { status } }))),
   invites: (teamId: string) => call(client.teams[":teamId"].invites.$get(rpc(t(teamId)))),
   deletionRequests: (teamId: string) => call(client.teams[":teamId"]["deletion-requests"].$get({ param: { teamId } })),
+  topicsCurrent: (teamId: string) => call(client.teams[":teamId"].topics.current.$get({ param: { teamId } })),
+  topics: (teamId: string) => call(client.teams[":teamId"].topics.$get({ param: { teamId } })),
+  topic: (teamId: string, id: string) => call(client.teams[":teamId"].topics[":id"].$get({ param: { teamId, id } })),
   notifications: () => call(client.me.notifications.$get()),
   integrations: () => call(client.me.integrations.$get()),
 };
@@ -36,3 +39,4 @@ export function useTeamQuery<T>(key: unknown[], fn: (teamId: string) => Promise<
   const { teamId } = useTeam();
   return useQuery({ queryKey: ["team", teamId, ...key], queryFn: () => fn(teamId), enabled: enabled && !!teamId });
 }
+export type TopicView = Awaited<ReturnType<typeof fetchers.topic>>;

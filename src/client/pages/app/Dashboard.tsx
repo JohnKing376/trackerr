@@ -13,6 +13,7 @@ import { ReportCard } from "@/components/ReportCard";
 import { ReportModal, type ReportTarget } from "@/components/ReportModal";
 import { MilestoneModal } from "@/components/MilestoneModal";
 import { DeletionRequests } from "@/components/DeletionRequests";
+import { TopicCard } from "@/components/Topic";
 
 function useStreakBump(value: number | undefined, teamId: string) {
   const [bump, setBump] = useState(false);
@@ -33,6 +34,7 @@ export default function Dashboard() {
   const { team, teamId } = useTeam();
   const dash = useTeamQuery(["dashboard"], fetchers.dashboard);
   const today = useTeamQuery(["today"], fetchers.today);
+  const topics = useTeamQuery(["topics", "current"], fetchers.topicsCurrent);
   const [target, setTarget] = useState<ReportTarget | null>(null);
   const [newMilestone, setNewMilestone] = useState(false);
   const bump = useStreakBump(dash.data?.stats.currentStreak, teamId);
@@ -81,6 +83,10 @@ export default function Dashboard() {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
           <TodayPanel data={today.data} loading={today.isLoading} onReport={setTarget} onNew={() => setNewMilestone(true)} />
+
+          {topics.data?.topics.slice(0, 1).map((t) => (
+            <TopicCard key={t.id} topic={t} compact />
+          ))}
 
           <Card as="section">
             <div className="flex items-center justify-between border-b border-line px-5 py-3.5">

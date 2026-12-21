@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Video, XCircle } from "lucide-react";
+import { AlertTriangle, BookOpen, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Video, XCircle } from "lucide-react";
 import { call, client, errorMessage , rpc} from "@/lib/api";
 import { useTeam } from "@/lib/session";
 import { fetchers, useTeamQuery } from "@/lib/queries";
@@ -61,6 +61,32 @@ export default function Review() {
               )}
             </div>
           </Card>
+
+          {d.topic?.title && (
+            <Card as="section" className="mb-6">
+              <div className="flex flex-wrap items-start justify-between gap-3 p-5">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-[13px] text-muted">
+                    <BookOpen className="size-4 text-brand" /> This week's topic, hosted by {d.topic.hostName ?? "a former member"}
+                  </p>
+                  <h2 className="mt-1 text-lg font-semibold break-words">{d.topic.title}</h2>
+                  {d.topic.prompt && <p className="mt-1 text-sm break-words text-muted">{d.topic.prompt}</p>}
+                </div>
+                <Link to={`/app/topics/${d.topic.id}`} className="shrink-0 text-[13px] font-medium text-brand-ink hover:underline">
+                  Open topic
+                </Link>
+              </div>
+              {d.topic.notes.length ? (
+                <div className="divide-y divide-line border-t border-line">
+                  {d.topic.notes.map((n) => (
+                    <ReportCard key={n.id} report={n} />
+                  ))}
+                </div>
+              ) : (
+                <p className="border-t border-line px-5 py-3 text-sm text-muted">No notes yet. There's still time before Monday 08:00.</p>
+              )}
+            </Card>
+          )}
 
           {!d.people.length ? (
             <EmptyState title="No members yet" />
