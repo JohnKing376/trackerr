@@ -148,13 +148,17 @@ check("admin got notifications", r.status === 200 && r.json.some((n: any) => n.k
 
 // ── Deleting locked history needs the team's approval ──
 r = await member.req("PUT", `/teams/${teamId}/reports`, { date: "2026-12-28", milestoneId: m2, body: "Typo, will delete" }, NEXT_MON);
-r = await member.req("DELETE", `/teams/${teamId}/reports/${r.json.id}`, undefined, NEXT_MON);
-check("open-day entry deletes straight away", r.status === 200 && r.json.deleted === true, r);
+const typoId = r.json.id;
+r = await member.req("DELETE", `/teams/${teamId}/reports/${typoId}`, undefined, NEXT_MON);
+check("deleting without a reason is refused", r.status === 422 && r.json.error.code === "reason_required", r);
+r = await member.req("DELETE", `/teams/${teamId}/reports/${typoId}?reason=${encodeURIComponent("Posted by mistake")}`, undefined, NEXT_MON);
+check("even an open-day entry needs the team's approval", r.status === 202, r);
+await member.req("POST", `/teams/${teamId}/deletion-requests/${r.json.requestId}/cancel`, undefined, NEXT_MON);
 
-r = await member.req("DELETE", `/teams/${teamId}/reports/${reportId}`, undefined, NEXT_MON);
+r = await member.req("DELETE", `/teams/${teamId}/reports/${reportId}?reason=${encodeURIComponent("No longer relevant")}`, undefined, NEXT_MON);
 check("locked entry needs approval", r.status === 202 && r.json.approvers === 1, r);
 const delReq = r.json.requestId;
-r = await member.req("DELETE", `/teams/${teamId}/reports/${reportId}`, undefined, NEXT_MON);
+r = await member.req("DELETE", `/teams/${teamId}/reports/${reportId}?reason=${encodeURIComponent("No longer relevant")}`, undefined, NEXT_MON);
 check("duplicate request refused", r.status === 409, r);
 r = await admin.req("DELETE", `/teams/${teamId}/reports/${reportId}`, undefined, NEXT_MON);
 check("others still can't delete it", r.status === 403, r);
@@ -162,30 +166,31 @@ r = await admin.req("GET", `/teams/${teamId}/deletion-requests`);
 check("teammate sees the pending request", r.status === 200 && r.json.some((x: any) => x.id === delReq && x.myVote === "pending"), r);
 r = await member.req("POST", `/teams/${teamId}/deletion-requests/${delReq}/vote`, { vote: "approve" });
 check("requester can't approve their own request", r.status === 403, r);
-r = await admin.req("POST", `/teams/${teamId}/deletion-requests/${delReq}/vote`, { vote: "approve" }, NEXT_MON);
+r = await admin.req("POST", `/teams/${teamId}/deletion-requests/${delReq}/vote`, { vote: "approve", note: "Fair enough" }, NEXT_MON);
 check("approval from everyone deletes it", r.status === 200 && r.json.status === "approved", r);
 r = await member.req("GET", `/teams/${teamId}/feed`, undefined, NEXT_MON);
 check("approved entry is gone", !r.json.items.some((i: any) => i.type === "report" && i.report.id === reportId), r.json.items.length);
 
-r = await member.req("DELETE", `/teams/${teamId}/my-data`, undefined, NEXT_MON);
+r = await member.req("DELETE", `/teams/${teamId}/my-data?reason=${encodeURIComponent("No longer relevant")}`, undefined, NEXT_MON);
 check("reset with locked history needs approval", r.status === 202, r);
 r = await admin.req("POST", `/teams/${teamId}/deletion-requests/${r.json.requestId}/vote`, { vote: "reject" }, NEXT_MON);
 check("one rejection stops it", r.json.status === "rejected", r);
 r = await member.req("GET", `/teams/${teamId}/milestones`, undefined, NEXT_MON);
 check("data still there after rejection", r.json.length === 2, r.json.length);
 
-r = await member.req("DELETE", `/teams/${teamId}/milestones/${m2}`, undefined, NEXT_MON);
+r = await member.req("DELETE", `/teams/${teamId}/milestones/${m2}?reason=${encodeURIComponent("No longer relevant")}`, undefined, NEXT_MON);
 check("milestone with locked reports needs approval", r.status === 202, r);
 r = await member.req("POST", `/teams/${teamId}/deletion-requests/${r.json.requestId}/cancel`, undefined, NEXT_MON);
 check("requester can cancel", r.status === 200, r);
 
 r = await member.req("POST", `/teams/${teamId}/milestones`, { type: "daily", name: "Never reported" }, NEXT_MON);
 const m3 = r.json.id;
-r = await member.req("DELETE", `/teams/${teamId}/milestones/${m3}`, undefined, NEXT_MON);
-check("brand-new milestone deletes straight away", r.status === 200 && r.json.deleted === true, r);
+r = await member.req("DELETE", `/teams/${teamId}/milestones/${m3}?reason=${encodeURIComponent("Made it by mistake")}`, undefined, NEXT_MON);
+check("brand-new milestone also needs approval", r.status === 202, r);
+await member.req("POST", `/teams/${teamId}/deletion-requests/${r.json.requestId}/cancel`, undefined, NEXT_MON);
 r = await member.req("POST", `/teams/${teamId}/milestones`, { type: "daily", name: "Skipped quietly" }, NEXT_MON);
 const m4 = r.json.id;
-r = await member.req("DELETE", `/teams/${teamId}/milestones/${m4}`, undefined, "2026-12-29T09:00:00Z");
+r = await member.req("DELETE", `/teams/${teamId}/milestones/${m4}?reason=${encodeURIComponent("No longer relevant")}`, undefined, "2026-12-29T09:00:00Z");
 check("milestone skipped on a locked day needs approval", r.status === 202, r);
 await member.req("POST", `/teams/${teamId}/deletion-requests/${r.json.requestId}/cancel`, undefined, "2026-12-29T09:00:00Z");
 
@@ -194,6 +199,15 @@ r = await outsider.req("GET", `/teams/${teamId}`);
 check("outsider can't see the team", r.status === 404, r);
 r = await outsider.req("GET", `/teams/${teamId}/milestones/${m2}`);
 check("outsider can't see milestones", r.status === 404, r);
+
+r = await outsider.req("POST", "/teams", { name: "Temp Team" });
+const tempId = r.json.id;
+r = await outsider.req("DELETE", `/teams/${tempId}?confirm=${encodeURIComponent("temp team")}`);
+check("deleting a team needs its exact name", r.status === 400 && r.json.error.code === "confirm_mismatch", r);
+r = await outsider.req("DELETE", `/teams/${tempId}?confirm=${encodeURIComponent("Temp Team")}`);
+check("typed name deletes the team", r.status === 200, r);
+r = await member.req("DELETE", `/teams/${teamId}?confirm=Learn`);
+check("members can't delete the team", r.status === 403, r);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

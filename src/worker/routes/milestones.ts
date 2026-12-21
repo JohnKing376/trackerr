@@ -147,7 +147,7 @@ export const milestones = new Hono<AppEnv>()
   })
   /** Deletes the milestone; events, reports, reactions, comments and flags go with it (FK cascade). */
   .delete("/:teamId/milestones/:id", async (c) => {
-    const reason = c.req.query("reason")?.slice(0, 300);
+    const reason = c.req.query("reason")?.slice(0, 500);
     const out = await requestDeletion(c.var.db, deletionCtx(c), "milestone", c.req.param("id"), reason);
     return "requested" in out ? c.json(out, 202) : c.json(out, 200);
   })

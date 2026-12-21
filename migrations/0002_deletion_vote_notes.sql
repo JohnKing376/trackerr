@@ -1,0 +1,1 @@
+ALTER TABLE `deletion_votes` ADD `note` text;

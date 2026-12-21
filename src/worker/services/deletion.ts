@@ -6,7 +6,7 @@ import type { AppEnv, DB } from "../env";
 import { nowFor, reportingTimezone } from "./time";
 import { schema } from "../db/client";
 import { newId } from "../lib/crypto";
-import { conflict, forbidden, notFound } from "../lib/http";
+import { ApiError, conflict, forbidden, notFound } from "../lib/http";
 import { notifyUsers } from "./notify";
 
 export type DeletionKind = "report" | "milestone" | "reset";
@@ -114,8 +114,9 @@ async function execute(db: DB, teamId: string, userId: string, kind: DeletionKin
 export type DeletionOutcome = { deleted: true } | { requested: true; requestId: string; approvers: number };
 
 /**
- * Delete straight away if nothing locked is involved. Otherwise open a request
- * that every other team member has to approve.
+ * Every deletion is a request that every other team member has to approve,
+ * with a reason from the requester. The data stays visible until then.
+ * Only a team of one deletes straight away.
  */
 export async function requestDeletion(
   db: DB,
@@ -131,9 +132,13 @@ export async function requestDeletion(
     .where(eq(schema.teamMembers.teamId, ctx.teamId));
   const approvers = others.map((o) => o.id).filter((id) => id !== ctx.userId);
 
-  if ((p.lockedReports === 0 && p.skippedDays === 0) || approvers.length === 0) {
+  // Nobody else to ask: delete straight away.
+  if (approvers.length === 0) {
     await execute(db, ctx.teamId, ctx.userId, kind, targetId);
     return { deleted: true };
+  }
+  if (!reason || reason.trim().length < 5) {
+    throw new ApiError(422, "reason_required", "Tell your team why you want to delete this (at least 5 characters).");
   }
 
   const existing = await db
@@ -159,7 +164,7 @@ export async function requestDeletion(
       kind,
       targetId,
       summary: p.summary,
-      reason: reason || null,
+      reason: reason.trim(),
       createdAt: ctx.at,
     }),
     db.insert(schema.deletionVotes).values(approvers.map((u) => ({ requestId: id, userId: u }))),
@@ -174,7 +179,7 @@ export async function requestDeletion(
 }
 
 /** Record a vote. One reject closes the request; the last approval runs the deletion. */
-export async function castVote(db: DB, teamId: string, requestId: string, userId: string, vote: "approve" | "reject", at: Date) {
+export async function castVote(db: DB, teamId: string, requestId: string, userId: string, vote: "approve" | "reject", at: Date, note?: string) {
   const req = await db
     .select()
     .from(schema.deletionRequests)
@@ -191,7 +196,7 @@ export async function castVote(db: DB, teamId: string, requestId: string, userId
 
   await db
     .update(schema.deletionVotes)
-    .set({ vote, votedAt: at })
+    .set({ vote, votedAt: at, note: note?.trim() || null })
     .where(and(eq(schema.deletionVotes.requestId, requestId), eq(schema.deletionVotes.userId, userId)));
 
   const title = req.summary.title;
@@ -201,7 +206,7 @@ export async function castVote(db: DB, teamId: string, requestId: string, userId
       .set({ status: "rejected", resolvedAt: at })
       .where(and(eq(schema.deletionRequests.id, requestId), eq(schema.deletionRequests.status, "pending")))
       .returning({ id: schema.deletionRequests.id });
-    if (closed.length) await notifyUsers(db, [req.requestedBy], teamId, "deletion_rejected", { requestId, title });
+    if (closed.length) await notifyUsers(db, [req.requestedBy], teamId, "deletion_rejected", { requestId, title, note: note?.trim() || null });
     return { status: "rejected" as const };
   }
 
@@ -262,6 +267,7 @@ export async function listRequests(db: DB, teamId: string, viewerId: string) {
       return {
         id: r.id,
         kind: r.kind,
+        targetId: r.targetId,
         status: r.status,
         summary: r.summary,
         reason: r.reason,
@@ -272,7 +278,7 @@ export async function listRequests(db: DB, teamId: string, viewerId: string) {
         myVote: vs.find((v) => v.v.userId === viewerId)?.v.vote ?? null,
         approved: vs.filter((v) => v.v.vote === "approve").length,
         total: vs.length,
-        votes: vs.map((v) => ({ userId: v.v.userId, name: v.name, vote: v.v.vote })),
+        votes: vs.map((v) => ({ userId: v.v.userId, name: v.name, vote: v.v.vote, note: v.v.note })),
       };
     });
 }

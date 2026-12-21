@@ -127,7 +127,7 @@ export const reports = new Hono<AppEnv>()
   /** Owner deletes one of their own entries; reactions, comments and flags cascade. */
   /** Owner deletes an entry. Locked entries need every other member's approval first. */
   .delete("/:teamId/reports/:reportId", requireMember, async (c) => {
-    const reason = c.req.query("reason")?.slice(0, 300);
+    const reason = c.req.query("reason")?.slice(0, 500);
     const out = await requestDeletion(c.var.db, deletionCtx(c), "report", c.req.param("reportId"), reason);
     return "requested" in out ? c.json(out, 202) : c.json(out, 200);
   })

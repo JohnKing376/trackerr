@@ -15,6 +15,13 @@
       "when": 1797833289728,
       "tag": "0001_deletion_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797835002150,
+      "tag": "0002_deletion_vote_notes",
+      "breakpoints": true
     }
   ]
 }

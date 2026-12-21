@@ -259,6 +259,8 @@ export const deletionVotes = sqliteTable(
     requestId: text("request_id").notNull().references(() => deletionRequests.id, { onDelete: "cascade" }),
     userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     vote: text("vote", { enum: ["pending", "approve", "reject"] }).notNull().default("pending"),
+    /** Optional comment left with the vote. */
+    note: text("note"),
     votedAt: integer("voted_at", { mode: "timestamp_ms" }),
   },
   (t) => [primaryKey({ columns: [t.requestId, t.userId] })],

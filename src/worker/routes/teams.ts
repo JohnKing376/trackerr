@@ -6,7 +6,7 @@ import { isValidTimeZone, localNow } from "@shared/dates";
 import type { AppEnv } from "../env";
 import { schema } from "../db/client";
 import { newId, randomToken } from "../lib/crypto";
-import { appUrl, body, forbidden, notFound } from "../lib/http";
+import { appUrl, badRequest, body, forbidden, notFound } from "../lib/http";
 import { requireAdmin, requireMember } from "../middleware/auth";
 import { nowFor } from "../services/time";
 import { teamMemberStats } from "../services/stats";
@@ -78,12 +78,16 @@ export const teams = new Hono<AppEnv>()
   })
   /** Admin deletes the whole team; members, invites, milestones, reports etc. cascade. */
   .delete("/:teamId", requireMember, requireAdmin, async (c) => {
+    // The admin must type the team's exact name. Checked here too, not just in the UI.
+    if ((c.req.query("confirm") ?? "").trim() !== c.var.team.name.trim()) {
+      throw badRequest("Type the team's name exactly to confirm deleting it.", "confirm_mismatch");
+    }
     await c.var.db.delete(schema.teams).where(eq(schema.teams.id, c.var.team.id));
     return c.json({ ok: true });
   })
   /** Wipes the caller's own milestones and entries (incl. free-form) in this team. */
   .delete("/:teamId/my-data", requireMember, async (c) => {
-    const reason = c.req.query("reason")?.slice(0, 300);
+    const reason = c.req.query("reason")?.slice(0, 500);
     const out = await requestDeletion(c.var.db, deletionCtx(c), "reset", null, reason);
     return "requested" in out ? c.json(out, 202) : c.json(out, 200);
   })
