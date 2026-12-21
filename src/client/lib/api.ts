@@ -9,7 +9,7 @@ export class ApiError extends Error {
   }
 }
 
-type Success<R> = R extends ClientResponse<infer T, infer S, any> ? (S extends 200 | 201 ? T : never) : never;
+type Success<R> = R extends ClientResponse<infer T, infer S, any> ? (S extends 200 | 201 | 202 ? T : never) : never;
 
 /** Await a typed Hono RPC call; throw ApiError on a non-2xx response. */
 export async function call<R extends ClientResponse<any, any, any>>(p: Promise<R>): Promise<Success<R>> {

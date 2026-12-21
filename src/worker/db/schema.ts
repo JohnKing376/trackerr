@@ -204,6 +204,9 @@ export const notifications = sqliteTable(
         "milestone_completed",
         "report_flagged",
         "lockout_applied",
+        "deletion_requested",
+        "deletion_approved",
+        "deletion_rejected",
       ],
     }).notNull(),
     data: text("data", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
@@ -225,4 +228,38 @@ export const reminderLog = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.teamId, t.reportDate] })],
+);
+
+/**
+ * Deleting anything that includes a locked report needs every other team
+ * member to approve first, so nobody can quietly erase a day they missed.
+ */
+export const deletionRequests = sqliteTable(
+  "deletion_requests",
+  {
+    id: id(),
+    teamId: text("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+    requestedBy: text("requested_by").notNull().references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["report", "milestone", "reset"] }).notNull(),
+    /** Report or milestone id; null for a reset of the requester's data. */
+    targetId: text("target_id"),
+    /** Snapshot shown to approvers, since the target may change or vanish. */
+    summary: text("summary", { mode: "json" }).$type<{ title: string; detail?: string; lockedReports: number }>().notNull(),
+    reason: text("reason"),
+    status: text("status", { enum: ["pending", "approved", "rejected", "cancelled"] }).notNull().default("pending"),
+    resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("deletion_requests_team_status_idx").on(t.teamId, t.status)],
+);
+
+export const deletionVotes = sqliteTable(
+  "deletion_votes",
+  {
+    requestId: text("request_id").notNull().references(() => deletionRequests.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    vote: text("vote", { enum: ["pending", "approve", "reject"] }).notNull().default("pending"),
+    votedAt: integer("voted_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [primaryKey({ columns: [t.requestId, t.userId] })],
 );

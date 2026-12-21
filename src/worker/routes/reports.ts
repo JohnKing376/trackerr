@@ -13,6 +13,7 @@ import { nowFor } from "../services/time";
 import { memberDays } from "../services/days";
 import { notifyTeam } from "../services/notify";
 import { loadReportThreads } from "./feed";
+import { deletionCtx, requestDeletion } from "../services/deletion";
 
 export const reports = new Hono<AppEnv>()
   .use("/:teamId/today", requireMember)
@@ -124,17 +125,13 @@ export const reports = new Hono<AppEnv>()
     return c.json({ id, created: true }, 201);
   })
   /** Owner deletes one of their own entries; reactions, comments and flags cascade. */
+  /** Owner deletes an entry. Locked entries need every other member's approval first. */
   .delete("/:teamId/reports/:reportId", requireMember, async (c) => {
-    const r = await c.var.db
-      .select({ id: schema.reports.id, userId: schema.reports.userId })
-      .from(schema.reports)
-      .where(and(eq(schema.reports.id, c.req.param("reportId")), eq(schema.reports.teamId, c.var.team.id)))
-      .get();
-    if (!r) throw notFound("Entry not found.");
-    if (r.userId !== c.var.user.id) throw forbidden("You can only delete your own entries.", "not_owner");
-    await c.var.db.delete(schema.reports).where(eq(schema.reports.id, r.id));
-    return c.json({ ok: true });
+    const reason = c.req.query("reason")?.slice(0, 300);
+    const out = await requestDeletion(c.var.db, deletionCtx(c), "report", c.req.param("reportId"), reason);
+    return "requested" in out ? c.json(out, 202) : c.json(out, 200);
   })
+
   /** A member's reporting history, grouped by day, including skipped milestones. */
   .get("/:teamId/history", async (c) => {
     const userId = c.req.query("user") || c.var.user.id;

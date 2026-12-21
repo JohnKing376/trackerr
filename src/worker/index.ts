@@ -14,6 +14,7 @@ import { stats } from "./routes/stats";
 import { review } from "./routes/review";
 import { flags } from "./routes/flags";
 import { me } from "./routes/me";
+import { deletions } from "./routes/deletions";
 import { failOverdueMilestones, sendEveningReminders } from "./services/jobs";
 
 const api = new Hono<AppEnv>()
@@ -36,6 +37,7 @@ const api = new Hono<AppEnv>()
   .route("/teams", stats)
   .route("/teams", review)
   .route("/teams", flags)
+  .route("/teams", deletions)
   .route("/me", me)
   .get("/health", (c) => c.json({ ok: true }))
   // Development only: run the scheduled jobs at a given time.

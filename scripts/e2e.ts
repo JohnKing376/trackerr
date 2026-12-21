@@ -146,6 +146,39 @@ check("milestone is Failed after deadline", r.json.milestone.status === "failed"
 r = await admin.req("GET", "/me/notifications");
 check("admin got notifications", r.status === 200 && r.json.some((n: any) => n.kind === "milestone_failed"), r);
 
+// ── Deleting locked history needs the team's approval ──
+r = await member.req("PUT", `/teams/${teamId}/reports`, { date: "2026-12-28", milestoneId: m2, body: "Typo, will delete" }, NEXT_MON);
+r = await member.req("DELETE", `/teams/${teamId}/reports/${r.json.id}`, undefined, NEXT_MON);
+check("open-day entry deletes straight away", r.status === 200 && r.json.deleted === true, r);
+
+r = await member.req("DELETE", `/teams/${teamId}/reports/${reportId}`, undefined, NEXT_MON);
+check("locked entry needs approval", r.status === 202 && r.json.approvers === 1, r);
+const delReq = r.json.requestId;
+r = await member.req("DELETE", `/teams/${teamId}/reports/${reportId}`, undefined, NEXT_MON);
+check("duplicate request refused", r.status === 409, r);
+r = await admin.req("DELETE", `/teams/${teamId}/reports/${reportId}`, undefined, NEXT_MON);
+check("others still can't delete it", r.status === 403, r);
+r = await admin.req("GET", `/teams/${teamId}/deletion-requests`);
+check("teammate sees the pending request", r.status === 200 && r.json.some((x: any) => x.id === delReq && x.myVote === "pending"), r);
+r = await member.req("POST", `/teams/${teamId}/deletion-requests/${delReq}/vote`, { vote: "approve" });
+check("requester can't approve their own request", r.status === 403, r);
+r = await admin.req("POST", `/teams/${teamId}/deletion-requests/${delReq}/vote`, { vote: "approve" }, NEXT_MON);
+check("approval from everyone deletes it", r.status === 200 && r.json.status === "approved", r);
+r = await member.req("GET", `/teams/${teamId}/feed`, undefined, NEXT_MON);
+check("approved entry is gone", !r.json.items.some((i: any) => i.type === "report" && i.report.id === reportId), r.json.items.length);
+
+r = await member.req("DELETE", `/teams/${teamId}/my-data`, undefined, NEXT_MON);
+check("reset with locked history needs approval", r.status === 202, r);
+r = await admin.req("POST", `/teams/${teamId}/deletion-requests/${r.json.requestId}/vote`, { vote: "reject" }, NEXT_MON);
+check("one rejection stops it", r.json.status === "rejected", r);
+r = await member.req("GET", `/teams/${teamId}/milestones`, undefined, NEXT_MON);
+check("data still there after rejection", r.json.length === 2, r.json.length);
+
+r = await member.req("DELETE", `/teams/${teamId}/milestones/${m2}`, undefined, NEXT_MON);
+check("milestone with locked reports needs approval", r.status === 202, r);
+r = await member.req("POST", `/teams/${teamId}/deletion-requests/${r.json.requestId}/cancel`, undefined, NEXT_MON);
+check("requester can cancel", r.status === 200, r);
+
 r = await outsider.req("POST", "/auth/signup", { name: "Chi Outsider", email: `chi${stamp}@test.dev`, password: "password123" });
 r = await outsider.req("GET", `/teams/${teamId}`);
 check("outsider can't see the team", r.status === 404, r);

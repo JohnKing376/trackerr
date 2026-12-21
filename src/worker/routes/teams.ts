@@ -10,6 +10,7 @@ import { appUrl, body, forbidden, notFound } from "../lib/http";
 import { requireAdmin, requireMember } from "../middleware/auth";
 import { nowFor } from "../services/time";
 import { teamMemberStats } from "../services/stats";
+import { deletionCtx, requestDeletion } from "../services/deletion";
 
 const timezone = z.string().refine(isValidTimeZone, "Unknown timezone.");
 const meetingLink = z
@@ -82,14 +83,11 @@ export const teams = new Hono<AppEnv>()
   })
   /** Wipes the caller's own milestones and entries (incl. free-form) in this team. */
   .delete("/:teamId/my-data", requireMember, async (c) => {
-    const teamId = c.var.team.id;
-    const userId = c.var.user.id;
-    await c.var.db.batch([
-      c.var.db.delete(schema.reports).where(and(eq(schema.reports.teamId, teamId), eq(schema.reports.userId, userId))),
-      c.var.db.delete(schema.milestones).where(and(eq(schema.milestones.teamId, teamId), eq(schema.milestones.userId, userId))),
-    ]);
-    return c.json({ ok: true });
+    const reason = c.req.query("reason")?.slice(0, 300);
+    const out = await requestDeletion(c.var.db, deletionCtx(c), "reset", null, reason);
+    return "requested" in out ? c.json(out, 202) : c.json(out, 200);
   })
+
 
   // ── Invitations (admin) ───────────────────────────────────────────
   .get("/:teamId/invites", requireMember, requireAdmin, async (c) => {
