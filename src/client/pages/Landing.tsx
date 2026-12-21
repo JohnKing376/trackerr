@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowDown, BellRing, CalendarCheck, CalendarClock, Code2, Eye, Flame, GraduationCap, LayoutGrid, Menu, MessageCircle, NotebookPen, RotateCcw, Target, Trophy, Users, X, BriefcaseBusiness, HeartHandshake } from "lucide-react";
 import { ButtonLink } from "@/components/ui";
 import { Logo } from "@/components/Logo";
+import { Reveal } from "@/components/Reveal";
 import { useMe } from "@/lib/session";
 import { cn } from "@/lib/cn";
 import { BrowserFrame, DemoDashboard, DemoGraph, DemoLeaderboard, DemoMilestones, DemoReportFeed, DemoReportModal } from "./landing/demo";
@@ -88,16 +89,17 @@ function Section({ id, className, children }: { id?: string; className?: string;
 
 function H2({ children, sub, center }: { children: React.ReactNode; sub?: React.ReactNode; center?: boolean }) {
   return (
-    <div className={cn("max-w-2xl", center && "mx-auto text-center")}>
+    <Reveal className={cn("max-w-2xl", center && "mx-auto text-center")}>
       <h2 className="text-[30px] leading-[1.1] font-semibold tracking-[-0.025em] text-balance sm:text-[40px]">{children}</h2>
       {sub && <p className="mt-4 text-[17px] leading-relaxed text-muted text-pretty">{sub}</p>}
-    </div>
+    </Reveal>
   );
 }
 
 export function Landing() {
   return (
-    <div className="min-h-dvh bg-canvas text-ink">
+    // overflow-x-clip: elements sliding in from the sides mustn't widen the page on phones.
+    <div className="min-h-dvh overflow-x-clip bg-canvas text-ink">
       <Nav />
       <main>
         {/* Hero */}
@@ -105,10 +107,15 @@ export function Landing() {
           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[linear-gradient(to_right,var(--line)_1px,transparent_1px),linear-gradient(to_bottom,var(--line)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_0%,black,transparent)] bg-[size:44px_44px] opacity-60" />
           <div className="relative mx-auto max-w-6xl">
             <div className="max-w-3xl">
+              <Reveal>
               <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[12px] font-medium tracking-[0.04em] text-muted">
                 <span className="size-1.5 rounded-full bg-brand" /> TEAM ACCOUNTABILITY, MADE SIMPLE
               </p>
+              </Reveal>
+              <Reveal delay={90}>
               <h1 className="mt-6 text-[44px] leading-[1.02] font-semibold tracking-[-0.035em] text-balance sm:text-[68px]">Big goals are easier when someone is watching.</h1>
+              </Reveal>
+              <Reveal delay={180}>
               <p className="mt-6 max-w-xl text-[18px] leading-relaxed text-muted text-pretty">
                 Set meaningful milestones, show up every day and share your progress with people who keep you accountable. Trackerr turns individual goals into visible team progress.
               </p>
@@ -121,11 +128,14 @@ export function Landing() {
                 </a>
               </div>
               <p className="mt-5 text-sm text-muted">Your goals. Your deadlines. Your team's accountability.</p>
+              </Reveal>
             </div>
             <div id="product" className="mt-16 scroll-mt-24">
-              <BrowserFrame>
-                <DemoDashboard />
-              </BrowserFrame>
+              <Reveal from="scale" delay={300}>
+                <BrowserFrame>
+                  <DemoDashboard />
+                </BrowserFrame>
+              </Reveal>
               <p className="mt-3 text-center text-xs text-faint">Product preview with sample data.</p>
             </div>
           </div>
@@ -160,8 +170,8 @@ export function Landing() {
                 t: "Let your team keep you accountable",
                 b: "Your team sees every update, reacts, and asks the question you were hoping nobody would.",
               },
-            ].map((c) => (
-              <li key={c.t} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
+            ].map((c, i) => (
+              <Reveal as="li" key={c.t} delay={i * 110} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
                 <div className="bg-surface-2/60 px-6 pt-5 pb-6">
                   <p className="flex items-center gap-2 text-sm font-medium text-muted">
                     <c.pI className="size-4 shrink-0 text-faint" aria-hidden />
@@ -179,7 +189,7 @@ export function Landing() {
                   </h3>
                   <p className="mt-2 text-[15px] leading-relaxed text-muted">{c.b}</p>
                 </div>
-              </li>
+              </Reveal>
             ))}
           </ul>
         </Section>
@@ -193,7 +203,7 @@ export function Landing() {
               { t: "Show up and report", b: "Every weekday, write a short update on what you did. You have until 08:00 the next morning.", v: <DemoReportModal /> },
               { t: "Grow together", b: "Teammates see your progress and encourage you. On weekends, the team reviews the week together.", v: <DemoLeaderboard /> },
             ].map((s, i) => (
-              <li key={s.t} className="flex flex-col">
+              <Reveal as="li" key={s.t} delay={i * 140} className="flex flex-col">
                 <div className="flex items-baseline gap-3">
                   <span className="font-mono text-sm text-brand">{i + 1}</span>
                   <h3 className="text-lg font-semibold tracking-tight">{s.t}</h3>
@@ -204,7 +214,7 @@ export function Landing() {
                     {s.v}
                   </div>
                 </div>
-              </li>
+              </Reveal>
             ))}
           </ol>
         </Section>
@@ -222,14 +232,14 @@ export function Landing() {
               { I: CalendarCheck, t: "Weekly reviews", b: "A weekend page that shows everyone's week, with a link to your Meet or Zoom call." },
               { I: MessageCircle, t: "Team accountability", b: "React to updates, ask questions, and flag a report that doesn't look right." },
               { I: BellRing, t: "WhatsApp reminders", b: "An evening nudge on WhatsApp if you haven't reported yet. Never more than one a day." },
-            ].map((f) => (
-              <div key={f.t}>
+            ].map((f, i) => (
+              <Reveal key={f.t} delay={(i % 4) * 80}>
                 <span className="flex size-9 items-center justify-center rounded-lg border border-line bg-surface">
                   <f.I className="size-[18px] text-brand" />
                 </span>
                 <h3 className="mt-4 font-semibold">{f.t}</h3>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{f.b}</p>
-              </div>
+              </Reveal>
             ))}
           </div>
         </Section>
@@ -249,15 +259,17 @@ export function Landing() {
               { t: "A year of showing up", b: "Every report you write fills in a square. Built from your real reports, never made up.", v: <DemoGraph />, url: "trackerr.app/app/profile" },
             ].map((s, i) => (
               <div key={s.t} className={cn("grid items-center gap-8 lg:gap-14", i === 0 ? "lg:grid-cols-1" : "lg:grid-cols-[5fr_7fr]")}>
-                <div className={cn(i % 2 === 1 && "lg:order-2", i === 0 && "max-w-xl")}>
+                <Reveal from={i === 0 ? "up" : i % 2 === 1 ? "right" : "left"} className={cn(i % 2 === 1 && "lg:order-2", i === 0 && "max-w-xl")}>
                   <h3 className="text-[24px] font-semibold tracking-tight">{s.t}</h3>
                   <p className="mt-3 text-[16px] leading-relaxed text-muted">{s.b}</p>
-                </div>
-                <BrowserFrame url={s.url} className={cn(i % 2 === 1 && "lg:order-1")}>
-                  <div aria-hidden className="pointer-events-none">
-                    {s.v}
-                  </div>
-                </BrowserFrame>
+                </Reveal>
+                <Reveal from={i === 0 ? "scale" : i % 2 === 1 ? "left" : "right"} delay={120} className={cn("min-w-0", i % 2 === 1 && "lg:order-1")}>
+                  <BrowserFrame url={s.url}>
+                    <div aria-hidden className="pointer-events-none">
+                      {s.v}
+                    </div>
+                  </BrowserFrame>
+                </Reveal>
               </div>
             ))}
           </div>
@@ -272,14 +284,14 @@ export function Landing() {
               { I: Code2, t: "Developers and builders", b: "Learn a new stack, ship the side project, get better at the craft. In public, with your people." },
               { I: BriefcaseBusiness, t: "Interview prep groups", b: "DSA practice, system design, mock interviews and job applications, tracked daily until the offer." },
               { I: HeartHandshake, t: "Accountability communities", b: "A private space where people encourage each other to follow through, and mean it." },
-            ].map((a) => (
-              <div key={a.t} className="flex gap-4 rounded-xl border border-line bg-surface p-6">
+            ].map((a, i) => (
+              <Reveal key={a.t} from={i % 2 === 0 ? "left" : "right"} delay={Math.floor(i / 2) * 120} className="flex gap-4 rounded-xl border border-line bg-surface p-6">
                 <a.I className="size-6 shrink-0 text-brand" />
                 <div>
                   <h3 className="font-semibold">{a.t}</h3>
                   <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{a.b}</p>
                 </div>
-              </div>
+              </Reveal>
             ))}
           </div>
         </Section>
@@ -287,7 +299,7 @@ export function Landing() {
         {/* Social accountability */}
         <Section className="border-y border-line bg-surface">
           <div className="grid items-center gap-12 lg:grid-cols-2">
-            <div>
+            <Reveal from="left">
               <H2 sub="Trackerr asks for a sentence or two about what you actually did. It's harder to fake progress when your teammates can ask about it.">Your progress shouldn't happen in silence.</H2>
               <ul className="mt-8 space-y-3 text-[15px]">
                 {["Written updates, not empty check-ins", "Reactions and questions on every report", "Skipped milestones are visible to the team", "Flag a report that doesn't look right"].map((x) => (
@@ -297,23 +309,23 @@ export function Landing() {
                   </li>
                 ))}
               </ul>
-            </div>
-            <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-[0_30px_60px_-30px_rgb(16_24_39/0.3)]">
+            </Reveal>
+            <Reveal from="right" delay={120} className="overflow-hidden rounded-xl border border-line bg-surface shadow-[0_30px_60px_-30px_rgb(16_24_39/0.3)]">
               <DemoReportFeed />
-            </div>
+            </Reveal>
           </div>
         </Section>
 
         {/* Final CTA */}
         <section className="px-5 py-24 sm:py-32">
-          <div className="mx-auto max-w-4xl rounded-2xl bg-ink px-6 py-16 text-center text-canvas sm:px-12">
+          <Reveal from="scale" className="mx-auto max-w-4xl rounded-2xl bg-ink px-6 py-16 text-center text-canvas sm:px-12">
             <h2 className="text-[30px] leading-[1.1] font-semibold tracking-[-0.025em] text-balance sm:text-[44px]">You already know what you want to achieve. Now make it happen.</h2>
             <p className="mx-auto mt-5 max-w-lg text-[17px] text-canvas/70">Create your team, invite your people and start making visible progress.</p>
             <ButtonLink to="/signup" size="lg" className="mt-8">
               Start tracking your progress
             </ButtonLink>
             <p className="mt-4 text-sm text-canvas/60">No complicated setup. Just goals, progress and accountability.</p>
-          </div>
+          </Reveal>
         </section>
       </main>
 
