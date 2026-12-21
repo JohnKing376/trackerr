@@ -62,7 +62,7 @@ export default function Settings() {
     mutationFn: () => call(client.teams[":teamId"]["my-data"].$delete({ param: { teamId } })),
     onSuccess: (r) => {
       setConfirmReset(false);
-      toast("requested" in r ? "Some of it is from days that have locked, so your teammates have to approve first. We've asked them. Track it in Team activity." : "Your milestones and entries were deleted.");
+      toast("requested" in r ? "Some of it covers days that have locked, so your teammates have to approve first. We've asked them. Track it in Team activity." : "Your milestones and entries were deleted.");
       qc.invalidateQueries({ queryKey: ["team", teamId] });
     },
     onError: (e) => {
@@ -194,7 +194,7 @@ export default function Settings() {
       {team && (
         <Section title="Reset my data" description={`Wipe everything you've logged in ${team.name}.`}>
           <p className="break-words text-sm text-muted">
-            Deletes all your milestones and daily entries in <strong className="text-ink">{team.name}</strong>, including the reactions and questions on them. Your account, your other teams and other members' data aren't touched. If any of it is from a day that has locked, every other member of the team has to approve first. This can't be undone.
+            Deletes all your milestones and daily entries in <strong className="text-ink">{team.name}</strong>, including the reactions and questions on them. Your account, your other teams and other members' data aren't touched. If any of it covers a day that has locked, reported or skipped, every other member of the team has to approve first. This can't be undone.
           </p>
           <Button variant="danger" onClick={() => setConfirmReset(true)}>
             <Trash2 className="size-4" /> Reset my data

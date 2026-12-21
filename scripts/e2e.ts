@@ -179,6 +179,16 @@ check("milestone with locked reports needs approval", r.status === 202, r);
 r = await member.req("POST", `/teams/${teamId}/deletion-requests/${r.json.requestId}/cancel`, undefined, NEXT_MON);
 check("requester can cancel", r.status === 200, r);
 
+r = await member.req("POST", `/teams/${teamId}/milestones`, { type: "daily", name: "Never reported" }, NEXT_MON);
+const m3 = r.json.id;
+r = await member.req("DELETE", `/teams/${teamId}/milestones/${m3}`, undefined, NEXT_MON);
+check("brand-new milestone deletes straight away", r.status === 200 && r.json.deleted === true, r);
+r = await member.req("POST", `/teams/${teamId}/milestones`, { type: "daily", name: "Skipped quietly" }, NEXT_MON);
+const m4 = r.json.id;
+r = await member.req("DELETE", `/teams/${teamId}/milestones/${m4}`, undefined, "2026-12-29T09:00:00Z");
+check("milestone skipped on a locked day needs approval", r.status === 202, r);
+await member.req("POST", `/teams/${teamId}/deletion-requests/${r.json.requestId}/cancel`, undefined, "2026-12-29T09:00:00Z");
+
 r = await outsider.req("POST", "/auth/signup", { name: "Chi Outsider", email: `chi${stamp}@test.dev`, password: "password123" });
 r = await outsider.req("GET", `/teams/${teamId}`);
 check("outsider can't see the team", r.status === 404, r);

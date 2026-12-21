@@ -2,6 +2,11 @@
 
 All notable changes to Trackerr. Versions follow [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+- Deleting a milestone, or resetting your data, now needs the team's approval when the milestone was active on a locked day without a report. Before, a milestone with no reports could be deleted freely, which hid the days it was skipped. Milestones created and deleted on the same open day still delete straight away.
+
 ## [1.0.0] — 2026-12-21
 
 First release. Trackerr is a team accountability app: members set their own milestones with deadlines, report on them every weekday, and the team sees the work. It runs as a single Cloudflare Worker (Hono API + React app) on D1.

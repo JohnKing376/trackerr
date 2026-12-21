@@ -244,7 +244,7 @@ export const deletionRequests = sqliteTable(
     /** Report or milestone id; null for a reset of the requester's data. */
     targetId: text("target_id"),
     /** Snapshot shown to approvers, since the target may change or vanish. */
-    summary: text("summary", { mode: "json" }).$type<{ title: string; detail?: string; lockedReports: number }>().notNull(),
+    summary: text("summary", { mode: "json" }).$type<{ title: string; detail?: string; lockedReports: number; skippedDays?: number }>().notNull(),
     reason: text("reason"),
     status: text("status", { enum: ["pending", "approved", "rejected", "cancelled"] }).notNull().default("pending"),
     resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),

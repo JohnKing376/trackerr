@@ -1,9 +1,9 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { rules } from "@shared/config";
-import type { LocalNow } from "@shared/dates";
-import { isWindowClosed } from "@shared/reporting";
+import { addDays, localNow, type LocalNow } from "@shared/dates";
+import { isMilestoneActiveOn, isWindowClosed } from "@shared/reporting";
 import type { AppEnv, DB } from "../env";
-import { nowFor } from "./time";
+import { nowFor, reportingTimezone } from "./time";
 import { schema } from "../db/client";
 import { newId } from "../lib/crypto";
 import { conflict, forbidden, notFound } from "../lib/http";
@@ -13,11 +13,31 @@ export type DeletionKind = "report" | "milestone" | "reset";
 
 interface Plan {
   lockedReports: number;
-  summary: { title: string; detail?: string; lockedReports: number };
+  skippedDays: number;
+  summary: { title: string; detail?: string; lockedReports: number; skippedDays?: number };
+}
+
+type MilestoneRow = typeof schema.milestones.$inferSelect;
+
+/**
+ * Locked weekdays on which the milestone was active but got no report.
+ * Deleting the milestone would hide these misses, so they count as history too.
+ * Days before the milestone was created don't count (a backdated start date isn't a miss).
+ */
+function skippedLockedDays(m: MilestoneRow, reported: Set<string>, now: LocalNow, timeZone: string): number {
+  const created = localNow(m.createdAt, timeZone).date;
+  const from = m.startDate > created ? m.startDate : created;
+  let n = 0;
+  for (let d = from; d <= now.date; d = addDays(d, 1)) {
+    if (!isWindowClosed(d, now, rules.graceHour)) continue; // weekends and still-open days
+    if (!isMilestoneActiveOn(m, d)) continue;
+    if (!reported.has(d)) n++;
+  }
+  return n;
 }
 
 /** Work out what a deletion would remove and how many locked reports it touches. */
-async function plan(db: DB, teamId: string, userId: string, now: LocalNow, kind: DeletionKind, targetId: string | null): Promise<Plan> {
+async function plan(db: DB, teamId: string, userId: string, now: LocalNow, timeZone: string, kind: DeletionKind, targetId: string | null): Promise<Plan> {
   const closed = (days: string[]) => days.filter((d) => isWindowClosed(d, now, rules.graceHour)).length;
 
   if (kind === "report") {
@@ -32,6 +52,7 @@ async function plan(db: DB, teamId: string, userId: string, now: LocalNow, kind:
     const locked = closed([r.r.reportDate]);
     return {
       lockedReports: locked,
+      skippedDays: 0,
       summary: { title: r.milestoneName ?? "Free-form update", detail: `${r.r.reportDate}: ${r.r.body.slice(0, 160)}`, lockedReports: locked },
     };
   }
@@ -46,15 +67,32 @@ async function plan(db: DB, teamId: string, userId: string, now: LocalNow, kind:
     if (m.userId !== userId) throw forbidden("Only the owner can delete this milestone.", "not_owner");
     const rs = await db.select({ d: schema.reports.reportDate }).from(schema.reports).where(eq(schema.reports.milestoneId, m.id));
     const locked = closed(rs.map((x) => x.d));
-    return { lockedReports: locked, summary: { title: m.name, detail: `Milestone with ${rs.length} reports`, lockedReports: locked } };
+    const skipped = skippedLockedDays(m, new Set(rs.map((x) => x.d)), now, timeZone);
+    return {
+      lockedReports: locked,
+      skippedDays: skipped,
+      summary: { title: m.name, detail: `Milestone with ${rs.length} reports`, lockedReports: locked, skippedDays: skipped },
+    };
   }
 
   const rs = await db
-    .select({ d: schema.reports.reportDate })
+    .select({ d: schema.reports.reportDate, milestoneId: schema.reports.milestoneId })
     .from(schema.reports)
     .where(and(eq(schema.reports.teamId, teamId), eq(schema.reports.userId, userId)));
+  const ms = await db
+    .select()
+    .from(schema.milestones)
+    .where(and(eq(schema.milestones.teamId, teamId), eq(schema.milestones.userId, userId)));
   const locked = closed(rs.map((x) => x.d));
-  return { lockedReports: locked, summary: { title: "All of their milestones and entries", detail: `${rs.length} reports`, lockedReports: locked } };
+  const skipped = ms.reduce(
+    (n, m) => n + skippedLockedDays(m, new Set(rs.filter((r) => r.milestoneId === m.id).map((r) => r.d)), now, timeZone),
+    0,
+  );
+  return {
+    lockedReports: locked,
+    skippedDays: skipped,
+    summary: { title: "All of their milestones and entries", detail: `${ms.length} milestones, ${rs.length} reports`, lockedReports: locked, skippedDays: skipped },
+  };
 }
 
 /** Actually delete. Reactions, questions and flags go with the reports (FK cascade). */
@@ -81,19 +119,19 @@ export type DeletionOutcome = { deleted: true } | { requested: true; requestId: 
  */
 export async function requestDeletion(
   db: DB,
-  ctx: { teamId: string; userId: string; userName: string; now: LocalNow; at: Date },
+  ctx: { teamId: string; userId: string; userName: string; now: LocalNow; timeZone: string; at: Date },
   kind: DeletionKind,
   targetId: string | null,
   reason?: string,
 ): Promise<DeletionOutcome> {
-  const p = await plan(db, ctx.teamId, ctx.userId, ctx.now, kind, targetId);
+  const p = await plan(db, ctx.teamId, ctx.userId, ctx.now, ctx.timeZone, kind, targetId);
   const others = await db
     .select({ id: schema.teamMembers.userId })
     .from(schema.teamMembers)
     .where(eq(schema.teamMembers.teamId, ctx.teamId));
   const approvers = others.map((o) => o.id).filter((id) => id !== ctx.userId);
 
-  if (p.lockedReports === 0 || approvers.length === 0) {
+  if ((p.lockedReports === 0 && p.skippedDays === 0) || approvers.length === 0) {
     await execute(db, ctx.teamId, ctx.userId, kind, targetId);
     return { deleted: true };
   }
@@ -241,5 +279,12 @@ export async function listRequests(db: DB, teamId: string, viewerId: string) {
 
 /** Shared context for deletions that may need team approval. */
 export function deletionCtx(c: { var: AppEnv["Variables"] }) {
-  return { teamId: c.var.team.id, userId: c.var.user.id, userName: c.var.user.name, now: nowFor(c.var.team, c.var.user, c.var.now), at: c.var.now };
+  return {
+    teamId: c.var.team.id,
+    userId: c.var.user.id,
+    userName: c.var.user.name,
+    now: nowFor(c.var.team, c.var.user, c.var.now),
+    timeZone: reportingTimezone(c.var.team, c.var.user),
+    at: c.var.now,
+  };
 }

@@ -8,6 +8,13 @@ import { relativeTime } from "@/lib/format";
 import { Avatar, Badge, Button, Card } from "./ui";
 import { useToast } from "./ui/Toast";
 
+function lockedHistory(s: { lockedReports: number; skippedDays?: number }) {
+  const parts = [];
+  if (s.lockedReports) parts.push(`${s.lockedReports} locked ${s.lockedReports === 1 ? "report" : "reports"}`);
+  if (s.skippedDays) parts.push(`${s.skippedDays} skipped ${s.skippedDays === 1 ? "day" : "days"}`);
+  return parts.join(" and ");
+}
+
 const kindLabel = { report: "an entry", milestone: "a milestone", reset: "all of their data" } as const;
 
 /**
@@ -50,7 +57,7 @@ export function DeletionRequests({ onlyNeedingMyVote }: { onlyNeedingMyVote?: bo
         <h2 className="text-[15px] font-semibold">{onlyNeedingMyVote ? "Your team needs your vote" : "Deletion requests"}</h2>
       </div>
       <p className="border-b border-line px-5 py-2.5 text-[13px] text-muted">
-        Once a day has locked, deleting its reports needs every other member's approval. One rejection stops it.
+        Once a day has locked, deleting its reports, or a milestone that was skipped that day, needs every other member's approval. One rejection stops it.
       </p>
       <ul className="divide-y divide-line">
         {list.map((r) => (
@@ -65,7 +72,7 @@ export function DeletionRequests({ onlyNeedingMyVote }: { onlyNeedingMyVote?: bo
                 </p>
                 {r.summary.detail && <p className="mt-0.5 text-[13px] break-words text-muted">{r.summary.detail}</p>}
                 <p className="mt-0.5 text-xs text-faint">
-                  Includes {r.summary.lockedReports} locked {r.summary.lockedReports === 1 ? "report" : "reports"} / {relativeTime(r.createdAt)}
+                  Includes {lockedHistory(r.summary)} / {relativeTime(r.createdAt)}
                 </p>
                 {r.reason && <p className="mt-1.5 border-l-2 border-line pl-2.5 text-sm">{r.reason}</p>}
 

@@ -63,7 +63,7 @@ export default function MilestoneDetail() {
     onSuccess: (r) => {
       setConfirmDelete(false);
       if ("requested" in r) {
-        toast("Some of it is from days that have locked, so your teammates have to approve first. We've asked them. Track it in Team activity.");
+        toast("Some of it covers days that have locked, so your teammates have to approve first. We've asked them. Track it in Team activity.");
         refresh();
         return;
       }
@@ -242,7 +242,7 @@ export default function MilestoneDetail() {
         loading={del.isPending}
         tone="danger"
         title="Delete this milestone?"
-        body="This permanently deletes the milestone and all its reports, reactions and questions. If any of its reports are from a day that has locked, every other member of the team has to approve first."
+        body="This permanently deletes the milestone and all its reports, reactions and questions. If it was active on a day that has already locked, reported or skipped, every other member of the team has to approve first."
         confirmLabel="Delete milestone"
       />
     </div>
