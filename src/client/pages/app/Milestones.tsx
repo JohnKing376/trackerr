@@ -7,6 +7,8 @@ import { Badge, Button, Card, EmptyState, PageHeader, ProgressBar, Skeleton, Tab
 import { MilestoneModal } from "@/components/MilestoneModal";
 import { MilestoneStatus } from "@/components/MilestoneStatus";
 import { usePendingDeletions } from "@/lib/deletions";
+import { useOfflineQueue } from "@/lib/offline";
+import { useMe, useTeam } from "@/lib/session";
 import { daysBetween } from "@shared/dates";
 
 type Filter = "active" | "completed" | "failed";
@@ -17,6 +19,9 @@ export default function Milestones() {
   const [filter, setFilter] = useState<Filter>("active");
   const q = useTeamQuery(["milestones", "me"], (t) => fetchers.milestones(t));
   const pending = usePendingDeletions().byTarget;
+  const uid = useMe().data?.user?.id;
+  const { teamId } = useTeam();
+  const queuedMilestones = useOfflineQueue(uid, teamId).items.filter((q) => q.kind === "milestone");
   const today = useTeamQuery(["today"], fetchers.today);
   useEffect(() => {
     if (params.get("new")) setParams({}, { replace: true });
@@ -38,6 +43,22 @@ export default function Milestones() {
           </Button>
         }
       />
+      {queuedMilestones.length > 0 && (
+        <ul className="mb-5 space-y-2">
+          {queuedMilestones.map((q) => (
+            <li key={q.clientId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-4 py-3">
+              <span className="min-w-0">
+                <span className="block font-medium break-words">{String(q.data.name)}</span>
+                <span className="text-xs text-muted">{q.data.type === "daily" ? "Daily" : `Due ${String(q.data.endDate)}`} / made offline</span>
+                {q.status === "rejected" && <span className="mt-0.5 block text-xs text-danger">{q.reason}</span>}
+              </span>
+              <Badge tone={q.status === "rejected" ? "danger" : "warning"} dot>
+                {q.status === "rejected" ? "Couldn't sync" : "Waiting to sync"}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      )}
       <Tabs
         value={filter}
         onChange={setFilter}

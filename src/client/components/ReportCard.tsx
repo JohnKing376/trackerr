@@ -122,6 +122,7 @@ export function ReportCard({ report, compact }: { report: ReportThread; compact?
           <p className="mt-0.5 font-mono text-[11.5px] text-faint tabular">
             {longDate(report.reportDate)} <span aria-hidden>/</span> {relativeTime(report.createdAt)}
             {report.updatedAt && <span> (edited)</span>}
+            {report.offline && <span> / added offline</span>}
           </p>
           {pendingDeletion && (
             <div className="mt-1.5" title={pendingDeletion.reason ? `Reason: ${pendingDeletion.reason}` : undefined}>

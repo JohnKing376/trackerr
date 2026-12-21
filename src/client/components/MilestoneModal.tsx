@@ -4,6 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CalendarRange, Repeat } from "lucide-react";
 import { call, client, errorMessage , rpc} from "@/lib/api";
 import { useMe, useTeam } from "@/lib/session";
+import { enqueue, isNetworkError, isOnline, newClientId } from "@/lib/offline";
+import { localNow } from "@shared/dates";
 import { draftKeys, useDraft } from "@/lib/drafts";
 import { DraftStatusText, RestoredDraft } from "./DraftNotice";
 import { cn } from "@/lib/cn";
@@ -22,6 +24,7 @@ export function MilestoneModal({ open, onClose }: { open: boolean; onClose: () =
   const nav = useNavigate();
   const toast = useToast();
   const userId = useMe().data?.user?.id ?? "anon";
+  const { team } = useTeam();
   const blank = useMemo(() => ({ type: "duration" as "duration" | "daily", name: "", description: "", startDate: localToday(), endDate: "" }), []);
   const draft = useDraft(open ? draftKeys.milestone(userId, teamId) : null, blank);
   const { type, name, description, startDate, endDate } = draft.value;
@@ -33,22 +36,37 @@ export function MilestoneModal({ open, onClose }: { open: boolean; onClose: () =
   const setEnd = (v: string) => set({ endDate: v });
   const reset = () => draft.discard();
 
+  const payload = () =>
+    type === "duration"
+      ? { type, name: name.trim(), description: description.trim() || undefined, startDate, endDate }
+      : { type, name: name.trim(), description: description.trim() || undefined, startDate };
+
+  const saveOffline = async () => {
+    const today = localNow(new Date(), team?.timezone ?? "Africa/Lagos").date;
+    if (type === "duration" && endDate < today) throw new Error("The deadline can't be in the past.");
+    await enqueue({ clientId: newClientId(), userId, teamId, kind: "milestone", capturedAt: Date.now(), data: payload() });
+    return { offline: true as const };
+  };
+
   const m = useMutation({
-    mutationFn: () =>
-      call(
-        client.teams[":teamId"].milestones.$post(rpc({
-          param: { teamId },
-          json:
-            type === "duration"
-              ? { type, name, description: description || undefined, startDate, endDate }
-              : { type, name, description: description || undefined, startDate },
-        })),
-      ),
+    mutationFn: async () => {
+      if (!isOnline()) return saveOffline();
+      try {
+        return await call(client.teams[":teamId"].milestones.$post(rpc({ param: { teamId }, json: payload() })));
+      } catch (e) {
+        if (isNetworkError(e)) return saveOffline();
+        throw e;
+      }
+    },
     onSuccess: (r) => {
-      toast("Milestone created.");
-      qc.invalidateQueries({ queryKey: ["team", teamId] });
       reset();
       onClose();
+      if ("offline" in r) {
+        toast("Milestone saved offline. You can report on it now; it syncs when you're back online.");
+        return;
+      }
+      toast("Milestone created.");
+      qc.invalidateQueries({ queryKey: ["team", teamId] });
       nav(`/app/milestones/${r.id}`);
     },
   });

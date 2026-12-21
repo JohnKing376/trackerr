@@ -7,8 +7,10 @@ import { ToastProvider } from "./components/ui/Toast";
 import { App } from "./App";
 import "./styles.css";
 import { clearDrafts } from "./lib/drafts";
+import { registerServiceWorker } from "./lib/offline";
 
 clearDrafts(true); // drop drafts older than a week
+registerServiceWorker();
 
 const queryClient = new QueryClient({
   defaultOptions: {

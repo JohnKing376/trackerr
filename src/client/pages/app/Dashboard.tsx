@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, CalendarCheck, CheckCircle2, Flame, Lock, NotebookPen, Plus, Target, Trophy } from "lucide-react";
 import { useMe, useTeam } from "@/lib/session";
 import { draftKeys, hasDraft } from "@/lib/drafts";
+import { useOfflineQueue, useOnline } from "@/lib/offline";
+import { buildToday, type TodayRow } from "@/lib/offlineEntries";
+import { isWeekday, localNow } from "@shared/dates";
 import { fetchers, useTeamQuery, type Today } from "@/lib/queries";
 import { cn } from "@/lib/cn";
 import { daysLeftLabel, firstName, greeting, longDate, plural, shortDate } from "@/lib/format";
@@ -167,9 +170,15 @@ export default function Dashboard() {
   );
 }
 
-function TodayPanel({ data, loading, onReport, onNew }: { data?: Today; loading: boolean; onReport: (t: ReportTarget) => void; onNew: () => void }) {
+function TodayPanel({ data: server, loading, onReport, onNew }: { data?: Today; loading: boolean; onReport: (t: ReportTarget) => void; onNew: () => void }) {
   const uid = useMe().data?.user?.id ?? "anon";
-  const { teamId } = useTeam();
+  const { teamId, team } = useTeam();
+  const online = useOnline();
+  const queue = useOfflineQueue(uid, teamId).items;
+  const ms = useTeamQuery(["milestones", "me"], (t) => fetchers.milestones(t));
+  const tz = team?.timezone ?? "Africa/Lagos";
+  const days = buildToday({ online, serverDays: server?.days, milestones: ms.data, queue, timeZone: tz });
+  const data = server ? { ...server, days, isWeekend: !isWeekday(localNow(new Date(), tz).date) } : undefined;
   if (loading || !data)
     return (
       <Card className="p-5">
@@ -235,20 +244,44 @@ function TodayPanel({ data, loading, onReport, onNew }: { data?: Today; loading:
                 />
               ) : (
                 <ul className="divide-y divide-line">
-                  {day.milestones.map((m) => (
+                  {day.milestones.map((m: TodayRow) => (
                     <li key={m.id} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center">
                       <div className="min-w-0 flex-1">
-                        <Link to={`/app/milestones/${m.id}`} className="block break-words text-sm font-medium hover:text-brand-ink">
-                          {m.name}
-                        </Link>
+                        {m.clientId ? (
+                          <span className="block break-words text-sm font-medium">
+                            {m.name} <span className="ml-1 text-xs font-normal text-muted">(not synced yet)</span>
+                          </span>
+                        ) : (
+                          <Link to={`/app/milestones/${m.id}`} className="block break-words text-sm font-medium hover:text-brand-ink">
+                            {m.name}
+                          </Link>
+                        )}
                         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
                           <span>{m.type === "daily" ? "Daily" : "Duration"}</span>
                           {m.endDate && <span className="font-mono tabular">Due {shortDate(m.endDate)}</span>}
                         </p>
-                        {m.report && <p className="mt-1.5 line-clamp-1 text-[13px] text-muted">{m.report.body}</p>}
+                        {(m.queued ?? m.report) && <p className="mt-1.5 line-clamp-1 text-[13px] text-muted">{(m.queued ?? m.report)!.body}</p>}
+                        {m.queued?.status === "rejected" && <p className="mt-1 text-xs text-danger">{m.queued.reason}</p>}
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
-                        {m.report ? (
+                        {m.queued ? (
+                          <>
+                            <Badge tone={m.queued.status === "rejected" ? "danger" : "warning"} dot>
+                              {m.queued.status === "rejected" ? "Couldn't sync" : "Waiting to sync"}
+                            </Badge>
+                            {m.queued.status === "pending" && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                  onReport({ date: day.date, milestoneId: m.clientId ? null : m.id, milestoneClientId: m.clientId ?? null, milestoneName: m.name, existing: m.queued!.body, queued: true, locksAt: day.locksAt })
+                                }
+                              >
+                                Edit
+                              </Button>
+                            )}
+                          </>
+                        ) : m.report ? (
                           <>
                             <Badge tone="success" dot>
                               Submitted
@@ -258,8 +291,12 @@ function TodayPanel({ data, loading, onReport, onNew }: { data?: Today; loading:
                             </Button>
                           </>
                         ) : (
-                          <Button size="sm" disabled={locked} onClick={() => onReport({ date: day.date, milestoneId: m.id, milestoneName: m.name, locksAt: day.locksAt })}>
-                            <NotebookPen className="size-3.5" /> {hasDraft(draftKeys.report(uid, teamId, day.date, m.id)) ? "Continue draft" : "Submit report"}
+                          <Button
+                            size="sm"
+                            disabled={locked}
+                            onClick={() => onReport({ date: day.date, milestoneId: m.clientId ? null : m.id, milestoneClientId: m.clientId ?? null, milestoneName: m.name, locksAt: day.locksAt })}
+                          >
+                            <NotebookPen className="size-3.5" /> {hasDraft(draftKeys.report(uid, teamId, day.date, m.clientId ?? m.id)) ? "Continue draft" : "Submit report"}
                           </Button>
                         )}
                       </div>
@@ -268,12 +305,29 @@ function TodayPanel({ data, loading, onReport, onNew }: { data?: Today; loading:
                 </ul>
               )}
               <div className={cn("flex flex-col gap-2 border-t border-line bg-surface-2/50 px-5 py-3 sm:flex-row sm:items-center sm:justify-between", "rounded-b-lg")}>
-                <p className="text-[13px] text-muted">{day.freeform ? <span className="line-clamp-1">Free-form: {day.freeform.body}</span> : "Worked on something outside your milestones?"}</p>
+                <p className="text-[13px] text-muted">
+                  {day.queuedFreeform ? (
+                    <span className="line-clamp-1">Free-form (waiting to sync): {day.queuedFreeform.body}</span>
+                  ) : day.freeform ? (
+                    <span className="line-clamp-1">Free-form: {day.freeform.body}</span>
+                  ) : (
+                    "Worked on something outside your milestones?"
+                  )}
+                </p>
                 <Button
                   size="sm"
                   variant="secondary"
                   disabled={locked}
-                  onClick={() => onReport({ date: day.date, milestoneId: null, milestoneName: "Free-form update", existing: day.freeform?.body, locksAt: day.locksAt })}
+                  onClick={() =>
+                    onReport({
+                      date: day.date,
+                      milestoneId: null,
+                      milestoneName: "Free-form update",
+                      existing: day.queuedFreeform?.body ?? day.freeform?.body,
+                      queued: !!day.queuedFreeform,
+                      locksAt: day.locksAt,
+                    })
+                  }
                 >
                   {day.freeform ? "Edit update" : "Add free-form update"}
                 </Button>

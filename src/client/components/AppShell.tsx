@@ -9,6 +9,8 @@ import { cn } from "@/lib/cn";
 import { Logo } from "./Logo";
 import { Avatar } from "./ui";
 import { NotificationsButton } from "./Notifications";
+import { SyncStatus } from "./SyncStatus";
+import { clearOfflineCache, clearQueue, useOfflineQueue } from "@/lib/offline";
 
 const main = [
   { to: "/app/dashboard", label: "Dashboard", Icon: LayoutDashboard },
@@ -77,9 +79,12 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const { isAdmin } = useTeam();
   const qc = useQueryClient();
   const nav = useNavigate();
+  const waiting = useOfflineQueue(me.user!.id).items.filter((i) => i.status === "pending").length;
   const logout = useMutation({
     mutationFn: () => call(client.auth.logout.$post()),
-    onSuccess: () => {
+    onSuccess: async () => {
+      await clearQueue(me.user!.id);
+      clearOfflineCache();
       clearDrafts();
       qc.clear();
       nav("/login");
@@ -111,7 +116,10 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
           </div>
           <button
             type="button"
-            onClick={() => logout.mutate()}
+            onClick={() => {
+              if (waiting && !window.confirm(`${waiting} offline ${waiting === 1 ? "entry hasn't" : "entries haven't"} synced yet. Logging out deletes ${waiting === 1 ? "it" : "them"}. Log out anyway?`)) return;
+              logout.mutate();
+            }}
             className="inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-ink"
             aria-label="Log out"
             title="Log out"
@@ -156,7 +164,10 @@ export function AppShell({ children }: { children?: ReactNode }) {
           <Logo className="text-base" />
         </div>
         <div className="hidden lg:block" />
-        <NotificationsButton />
+        <div className="flex items-center gap-2">
+          <SyncStatus />
+          <NotificationsButton />
+        </div>
       </header>
 
       {/* Mobile drawer */}

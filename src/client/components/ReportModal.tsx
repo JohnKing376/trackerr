@@ -1,6 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { call, client, errorMessage , rpc} from "@/lib/api";
 import { useMe, useTeam } from "@/lib/session";
+import { isNetworkError, isOnline, useOfflineQueue } from "@/lib/offline";
+import { checkOfflineReport, queueReport } from "@/lib/offlineEntries";
+import { fetchers, useTeamQuery } from "@/lib/queries";
+import { weekStart } from "@shared/dates";
 import { draftKeys, useDraft } from "@/lib/drafts";
 import { DraftStatusText, RestoredDraft } from "./DraftNotice";
 import { longDate } from "@/lib/format";
@@ -13,6 +17,10 @@ const MAX = 2000;
 export interface ReportTarget {
   date: string;
   milestoneId: string | null;
+  /** Set when reporting on a milestone that was itself created offline and hasn't synced. */
+  milestoneClientId?: string | null;
+  /** Set when editing a report that's still waiting to sync. */
+  queued?: boolean;
   milestoneName: string;
   existing?: string | null;
   locksAt: string;
@@ -23,16 +31,35 @@ export function ReportModal({ target, onClose }: { target: ReportTarget | null; 
   const qc = useQueryClient();
   const toast = useToast();
   const userId = useMe().data?.user?.id ?? "anon";
-  const draft = useDraft(target ? draftKeys.report(userId, teamId, target.date, target.milestoneId) : null, target?.existing ?? "");
+  const draft = useDraft(target ? draftKeys.report(userId, teamId, target.date, target.milestoneId ?? target.milestoneClientId ?? null) : null, target?.existing ?? "");
+  const { team } = useTeam();
+  const queue = useOfflineQueue(userId, teamId).items;
+  const today = useTeamQuery(["today"], fetchers.today);
   const body = draft.value;
   const setBody = draft.setValue;
 
+  const saveOffline = async () => {
+    const t = target!;
+    if (t.existing && !t.queued) throw new Error("Editing a submitted report needs a connection. Try again when you're back online.");
+    checkOfflineReport(t.date, team?.timezone ?? "Africa/Lagos", today.data?.lockout?.week, weekStart);
+    await queueReport({ userId, teamId, date: t.date, milestoneId: t.milestoneId, milestoneClientId: t.milestoneClientId, body, queue });
+    return { offline: true as const, created: !t.existing };
+  };
+
   const m = useMutation({
-    mutationFn: () =>
-      call(client.teams[":teamId"].reports.$put(rpc({ param: { teamId }, json: { date: target!.date, milestoneId: target!.milestoneId, body } }))),
+    mutationFn: async () => {
+      // Milestones made offline, queued edits and no connection all go through the offline queue.
+      if (!isOnline() || target!.milestoneClientId || target!.queued) return saveOffline();
+      try {
+        return await call(client.teams[":teamId"].reports.$put(rpc({ param: { teamId }, json: { date: target!.date, milestoneId: target!.milestoneId, body } })));
+      } catch (e) {
+        if (isNetworkError(e)) return saveOffline();
+        throw e;
+      }
+    },
     onSuccess: (r) => {
       draft.clear();
-      toast(r.created ? "Report submitted." : "Report updated.");
+      toast("offline" in r ? "Saved offline. It'll sync when you're back online." : r.created ? "Report submitted." : "Report updated.");
       qc.invalidateQueries({ queryKey: ["team", teamId] });
       onClose();
     },
