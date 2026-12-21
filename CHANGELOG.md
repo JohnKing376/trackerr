@@ -10,7 +10,7 @@ All notable changes to Trackerr. Versions follow [Semantic Versioning](https://s
 - Deleting a team now also checks the typed team name on the server, blocks pasting into the confirmation box, and says how many members lose their data.
 
 ### Fixed
-- Deleting a milestone, or resetting your data, now needs the team's approval when the milestone was active on a locked day without a report. Before, a milestone with no reports could be deleted freely, which hid the days it was skipped. Milestones created and deleted on the same open day still delete straight away.
+- Deleting a milestone, or resetting your data, now needs the team's approval when the milestone was active on a locked day without a report. Before, a milestone with no reports could be deleted freely, which hid the days it was skipped.
 
 ## [1.0.0] — 2026-12-21
 
