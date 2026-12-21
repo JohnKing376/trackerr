@@ -21,10 +21,12 @@ export async function loadReportThreads(db: DB, viewerId: string, ids: string[])
         authorName: schema.users.name,
         milestoneName: schema.milestones.name,
         milestoneStatus: schema.milestones.status,
+        topicTitle: schema.topics.title,
       })
       .from(schema.reports)
       .innerJoin(schema.users, eq(schema.users.id, schema.reports.userId))
       .leftJoin(schema.milestones, eq(schema.milestones.id, schema.reports.milestoneId))
+      .leftJoin(schema.topics, eq(schema.topics.id, schema.reports.topicId))
       .where(inArray(schema.reports.id, ids)),
     db.select().from(schema.reactions).where(inArray(schema.reactions.reportId, ids)),
     db
@@ -38,7 +40,7 @@ export async function loadReportThreads(db: DB, viewerId: string, ids: string[])
   return ids
     .map((id) => byId.get(id))
     .filter((r): r is NonNullable<typeof r> => !!r)
-    .map(({ r, authorName, milestoneName, milestoneStatus }) => {
+    .map(({ r, authorName, milestoneName, milestoneStatus, topicTitle }) => {
       const mine = reacts.filter((x) => x.reportId === r.id);
       const threadComments = comms.filter((x) => x.c.reportId === r.id);
       const questions = threadComments
@@ -58,6 +60,7 @@ export async function loadReportThreads(db: DB, viewerId: string, ids: string[])
         authorName,
         milestoneName,
         milestoneStatus,
+        topicTitle,
         reactions: Object.fromEntries(
           REACTIONS.map((k) => [
             k,

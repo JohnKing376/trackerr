@@ -15,7 +15,8 @@ import { review } from "./routes/review";
 import { flags } from "./routes/flags";
 import { me } from "./routes/me";
 import { deletions } from "./routes/deletions";
-import { failOverdueMilestones, sendEveningReminders } from "./services/jobs";
+import { topics } from "./routes/topics";
+import { ensureWeeklyTopics, failOverdueMilestones, sendEveningReminders } from "./services/jobs";
 
 const api = new Hono<AppEnv>()
   .use("*", async (c, next) => {
@@ -38,6 +39,7 @@ const api = new Hono<AppEnv>()
   .route("/teams", review)
   .route("/teams", flags)
   .route("/teams", deletions)
+  .route("/teams", topics)
   .route("/me", me)
   .get("/health", (c) => c.json({ ok: true }))
   // Development only: run the scheduled jobs at a given time.
@@ -66,6 +68,7 @@ export default {
     const db = getDb(env.DB);
     ctx.waitUntil(
       (async () => {
+        await ensureWeeklyTopics(db);
         const failed = await failOverdueMilestones(db);
         const reminders = await sendEveningReminders(db, env);
         console.log(JSON.stringify({ job: "cron", failed, reminders }));

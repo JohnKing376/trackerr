@@ -194,6 +194,32 @@ r = await member.req("DELETE", `/teams/${teamId}/milestones/${m4}?reason=${encod
 check("milestone skipped on a locked day needs approval", r.status === 202, r);
 await member.req("POST", `/teams/${teamId}/deletion-requests/${r.json.requestId}/cancel`, undefined, "2026-12-29T09:00:00Z");
 
+// ── Weekly topic ──
+const TUE_TOPIC = "2027-01-05T10:00:00Z"; // a Tuesday, two weeks later
+r = await member.req("GET", `/teams/${teamId}/topics/current`, undefined, TUE_TOPIC);
+const topic = r.json.topics?.[0];
+check("this week's topic is created with a host", r.status === 200 && !!topic?.hostId, r.json);
+const hostClient = topic?.hostId === memberId ? member : admin;
+const otherClient = hostClient === member ? admin : member;
+r = await member.req("PUT", `/teams/${teamId}/topics/${topic.id}/note`, { body: "Too early" }, TUE_TOPIC);
+check("can't post before the topic is set", r.status === 409, r);
+if (hostClient === admin) {
+  r = await member.req("PATCH", `/teams/${teamId}/topics/${topic.id}`, { title: "Nope" }, TUE_TOPIC);
+  check("a member who isn't host can't set the topic", r.status === 403, r);
+}
+r = await hostClient.req("PATCH", `/teams/${teamId}/topics/${topic.id}`, { title: "How does encryption work?", prompt: "Where does it show up in your field?" }, TUE_TOPIC);
+check("host sets the topic", r.status === 200, r);
+r = await member.req("PUT", `/teams/${teamId}/topics/${topic.id}/note`, { body: "In networking, TLS uses asymmetric keys to agree a session key." }, TUE_TOPIC);
+check("member posts a topic note", r.status === 201, r);
+r = await member.req("PUT", `/teams/${teamId}/topics/${topic.id}/note`, { body: "Edited: TLS agrees a session key with asymmetric crypto, then uses AES." }, "2027-01-10T20:00:00Z");
+check("note editable on Sunday after the call", r.status === 200 && r.json.created === false, r);
+r = await member.req("PUT", `/teams/${teamId}/topics/${topic.id}/note`, { body: "too late" }, "2027-01-11T08:30:00Z");
+check("notes lock Monday 08:00", r.status === 423, r);
+r = await member.req("GET", `/teams/${teamId}/dashboard`, undefined, "2027-01-05T16:00:00Z");
+check("topic note counts toward the streak", r.json.stats.currentStreak >= 1, r.json.stats);
+r = await member.req("GET", `/teams/${teamId}/topics/current`, undefined, "2027-01-11T10:00:00Z");
+check("next week rotates to another host", r.json.topics[0].hostId && r.json.topics[0].hostId !== topic.hostId, r.json.topics.map((t: any) => t.hostId));
+
 r = await outsider.req("POST", "/auth/signup", { name: "Chi Outsider", email: `chi${stamp}@test.dev`, password: "password123" });
 r = await outsider.req("GET", `/teams/${teamId}`);
 check("outsider can't see the team", r.status === 404, r);

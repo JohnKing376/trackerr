@@ -121,14 +121,34 @@ export const milestoneEvents = sqliteTable(
   (t) => [index("milestone_events_team_idx").on(t.teamId, t.createdAt)],
 );
 
+/** One shared topic per team per week. Hosting rotates through members. */
+export const topics = sqliteTable(
+  "topics",
+  {
+    id: id(),
+    teamId: text("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+    /** Monday of the topic's week (team timezone). */
+    weekStart: text("week_start").notNull(),
+    hostId: text("host_id").references(() => users.id, { onDelete: "set null" }),
+    title: text("title"),
+    prompt: text("prompt"),
+    link: text("link"),
+    setAt: integer("set_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("topics_team_week_uq").on(t.teamId, t.weekStart)],
+);
+
 export const reports = sqliteTable(
   "reports",
   {
     id: id(),
     teamId: text("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
     userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-    /** Null for a free-form daily entry. */
+    /** Null for a free-form daily entry or a weekly topic note. */
     milestoneId: text("milestone_id").references(() => milestones.id, { onDelete: "cascade" }),
+    /** Set for a weekly topic note. */
+    topicId: text("topic_id").references(() => topics.id, { onDelete: "cascade" }),
     reportDate: text("report_date").notNull(),
     body: text("body").notNull(),
     createdAt: createdAt(),
@@ -138,7 +158,8 @@ export const reports = sqliteTable(
     uniqueIndex("reports_milestone_day_uq").on(t.milestoneId, t.reportDate).where(sql`milestone_id IS NOT NULL`),
     uniqueIndex("reports_freeform_day_uq")
       .on(t.teamId, t.userId, t.reportDate)
-      .where(sql`milestone_id IS NULL`),
+      .where(sql`milestone_id IS NULL AND topic_id IS NULL`),
+    uniqueIndex("reports_topic_user_uq").on(t.topicId, t.userId).where(sql`topic_id IS NOT NULL`),
     index("reports_team_day_idx").on(t.teamId, t.reportDate),
     index("reports_user_idx").on(t.userId, t.teamId),
   ],
@@ -207,6 +228,9 @@ export const notifications = sqliteTable(
         "deletion_requested",
         "deletion_approved",
         "deletion_rejected",
+        "topic_host",
+        "topic_set",
+        "topic_note",
       ],
     }).notNull(),
     data: text("data", { mode: "json" }).$type<Record<string, unknown>>().notNull(),

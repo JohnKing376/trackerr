@@ -51,7 +51,7 @@ export const reports = new Hono<AppEnv>()
             status: m.status,
             report: mine.find((r) => r.milestoneId === m.id && r.reportDate === d) ?? null,
           })),
-        freeform: mine.find((r) => r.milestoneId === null && r.reportDate === d) ?? null,
+        freeform: mine.find((r) => r.milestoneId === null && r.topicId === null && r.reportDate === d) ?? null,
       })),
     });
   })
@@ -93,7 +93,7 @@ export const reports = new Hono<AppEnv>()
           eq(schema.reports.teamId, c.var.team.id),
           eq(schema.reports.userId, c.var.user.id),
           eq(schema.reports.reportDate, input.date),
-          input.milestoneId ? eq(schema.reports.milestoneId, input.milestoneId) : isNull(schema.reports.milestoneId),
+          ...(input.milestoneId ? [eq(schema.reports.milestoneId, input.milestoneId)] : [isNull(schema.reports.milestoneId), isNull(schema.reports.topicId)]),
         ),
       )
       .get();

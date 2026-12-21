@@ -138,3 +138,23 @@ describe("leaderboards", () => {
     expect(isWeekday(SAT)).toBe(false);
   });
 });
+
+import { isTopicWindowOpen, openTopicWeeks, nextHost } from "../src/shared/reporting";
+
+describe("weekly topics", () => {
+  test("open all week, through the weekend, until Monday 08:00", () => {
+    expect(isTopicWindowOpen(MON, at(SUN, 23), 8)).toBe(true);
+    expect(isTopicWindowOpen(MON, at(NEXT_MON, 7), 8)).toBe(true);
+    expect(isTopicWindowOpen(MON, at(NEXT_MON, 8), 8)).toBe(false);
+  });
+  test("Monday morning: last week's topic and this week's are both open", () => {
+    expect(openTopicWeeks(at(NEXT_MON, 7), 8)).toEqual([MON, NEXT_MON]);
+    expect(openTopicWeeks(at(NEXT_MON, 9), 8)).toEqual([NEXT_MON]);
+  });
+  test("hosting rotates in join order and wraps", () => {
+    expect(nextHost(["a", "b", "c"], null)).toBe("a");
+    expect(nextHost(["a", "b", "c"], "a")).toBe("b");
+    expect(nextHost(["a", "b", "c"], "c")).toBe("a");
+    expect(nextHost(["a", "b"], "gone")).toBe("a");
+  });
+});

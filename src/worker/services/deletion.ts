@@ -42,9 +42,10 @@ async function plan(db: DB, teamId: string, userId: string, now: LocalNow, timeZ
 
   if (kind === "report") {
     const r = await db
-      .select({ r: schema.reports, milestoneName: schema.milestones.name })
+      .select({ r: schema.reports, milestoneName: schema.milestones.name, topicTitle: schema.topics.title })
       .from(schema.reports)
       .leftJoin(schema.milestones, eq(schema.milestones.id, schema.reports.milestoneId))
+      .leftJoin(schema.topics, eq(schema.topics.id, schema.reports.topicId))
       .where(and(eq(schema.reports.id, targetId!), eq(schema.reports.teamId, teamId)))
       .get();
     if (!r) throw notFound("Entry not found.");
@@ -53,7 +54,7 @@ async function plan(db: DB, teamId: string, userId: string, now: LocalNow, timeZ
     return {
       lockedReports: locked,
       skippedDays: 0,
-      summary: { title: r.milestoneName ?? "Free-form update", detail: `${r.r.reportDate}: ${r.r.body.slice(0, 160)}`, lockedReports: locked },
+      summary: { title: r.milestoneName ?? (r.topicTitle ? `Topic note: ${r.topicTitle}` : "Free-form update"), detail: `${r.r.reportDate}: ${r.r.body.slice(0, 160)}`, lockedReports: locked },
     };
   }
 

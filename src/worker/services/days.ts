@@ -29,7 +29,7 @@ export async function memberDays(db: DB, teamId: string, userIds: string[], from
   const [ms, rs, members] = await Promise.all([
     db.select().from(schema.milestones).where(and(eq(schema.milestones.teamId, teamId), inArray(schema.milestones.userId, userIds))),
     db
-      .select({ id: schema.reports.id, userId: schema.reports.userId, milestoneId: schema.reports.milestoneId, day: schema.reports.reportDate })
+      .select({ id: schema.reports.id, userId: schema.reports.userId, milestoneId: schema.reports.milestoneId, topicId: schema.reports.topicId, day: schema.reports.reportDate })
       .from(schema.reports)
       .where(
         and(
@@ -58,7 +58,7 @@ export async function memberDays(db: DB, teamId: string, userIds: string[], from
         const r = reports.find((x) => x.milestoneId === m.id && x.day === d);
         entries.push({ milestoneId: m.id, milestoneName: m.name, state: reportState(d, now, rules.graceHour, !!r), reportId: r?.id ?? null });
       }
-      const free = reports.find((x) => x.milestoneId === null && x.day === d);
+      const free = reports.find((x) => x.milestoneId === null && x.topicId === null && x.day === d);
       if (free) entries.push({ milestoneId: null, milestoneName: null, state: reportState(d, now, rules.graceHour, true), reportId: free.id });
       days.push({
         date: d,

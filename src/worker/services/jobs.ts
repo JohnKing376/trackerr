@@ -8,6 +8,7 @@ import { newId } from "../lib/crypto";
 import { notifyTeam } from "./notify";
 import { reportingTimezone } from "./time";
 import { sendWhatsApp, whatsappConfigured } from "./whatsapp";
+import { ensureTopic } from "./topics";
 
 /** Mark duration milestones whose deadline day has fully passed (team time) as Failed. */
 export async function failOverdueMilestones(db: DB, at = new Date()) {
@@ -127,4 +128,10 @@ export async function sendEveningReminders(db: DB, env: Env, at = new Date()) {
     }
   }
   return { sent };
+}
+
+/** Make sure every team has this week's topic, so the host is told on Monday. */
+export async function ensureWeeklyTopics(db: DB, at = new Date()) {
+  const teams = await db.select({ id: schema.teams.id, timezone: schema.teams.timezone }).from(schema.teams);
+  for (const t of teams) await ensureTopic(db, t.id, weekStart(localNow(at, t.timezone).date), at);
 }

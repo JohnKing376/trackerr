@@ -61,7 +61,20 @@ export const review = new Hono<AppEnv>().get("/:teamId/review", requireMember, a
     };
   });
 
+  const topicRow = await c.var.db
+    .select({ t: schema.topics, hostName: schema.users.name })
+    .from(schema.topics)
+    .leftJoin(schema.users, eq(schema.users.id, schema.topics.hostId))
+    .where(and(eq(schema.topics.teamId, c.var.team.id), eq(schema.topics.weekStart, start)))
+    .get();
+  let topic = null;
+  if (topicRow) {
+    const ids = await c.var.db.select({ id: schema.reports.id }).from(schema.reports).where(eq(schema.reports.topicId, topicRow.t.id));
+    topic = { ...topicRow.t, hostName: topicRow.hostName, notes: await loadReportThreads(c.var.db, c.var.user.id, ids.map((x) => x.id)) };
+  }
+
   return c.json({
+    topic,
     weekStart: start,
     weekEnd: end,
     previousWeek: addDays(start, -7),

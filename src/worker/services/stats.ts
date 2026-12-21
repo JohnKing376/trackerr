@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { rules } from "@shared/config";
 import { addDays, weekStart, type Day, type LocalNow } from "@shared/dates";
 import { allTimeDays, currentStreak, longestStreak, thisWeekDays } from "@shared/reporting";
@@ -39,14 +39,19 @@ export async function teamMemberStats(db: DB, teamId: string, now: LocalNow, onl
     );
 
   const conds = [eq(schema.reports.teamId, teamId)];
-  if (!rules.freeformCountsForStreak) conds.push(isNotNull(schema.reports.milestoneId));
+  if (!rules.freeformCountsForStreak) conds.push(or(isNotNull(schema.reports.milestoneId), isNotNull(schema.reports.topicId))!);
   const rows = await db
-    .selectDistinct({ userId: schema.reports.userId, day: schema.reports.reportDate })
+    .selectDistinct({ userId: schema.reports.userId, day: schema.reports.reportDate, isTopic: sql<number>`${schema.reports.topicId} IS NOT NULL` })
     .from(schema.reports)
     .where(and(...conds));
 
+  // Streaks count milestone reports and weekly topic notes; leaderboards count milestone reports only.
   const byUser = new Map<string, Set<Day>>();
+  const streakByUser = new Map<string, Set<Day>>();
   for (const r of rows) {
+    if (!streakByUser.has(r.userId)) streakByUser.set(r.userId, new Set());
+    streakByUser.get(r.userId)!.add(r.day);
+    if (Number(r.isTopic)) continue;
     if (!byUser.has(r.userId)) byUser.set(r.userId, new Set());
     byUser.get(r.userId)!.add(r.day);
   }
@@ -63,16 +68,17 @@ export async function teamMemberStats(db: DB, teamId: string, now: LocalNow, onl
 
   return members.map((m) => {
     const days = byUser.get(m.userId) ?? new Set<Day>();
+    const streakDays = streakByUser.get(m.userId) ?? new Set<Day>();
     return {
       ...m,
       currentStreak: currentStreak({
-        reportDays: days,
+        reportDays: streakDays,
         joinedOn: m.joinedOn,
         now,
         graceHour: rules.graceHour,
         resetAfter: lastFailure.get(m.userId) ?? null,
       }),
-      longestStreak: longestStreak(days),
+      longestStreak: longestStreak(streakDays),
       allTimeDays: allTimeDays(days, m.joinedOn),
       thisWeekDays: thisWeekDays(days, now.date),
       reportDays: [...days].sort(),

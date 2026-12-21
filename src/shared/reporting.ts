@@ -140,3 +140,31 @@ export function rank<T>(items: T[], score: (t: T) => number, tiebreak: (t: T) =>
     return { rank: r, item };
   });
 }
+
+// ── Weekly topics ─────────────────────────────────────────────────────
+
+/**
+ * A weekly topic's notes stay open all week and through the weekend review,
+ * until `graceHour` on the following Monday (local time).
+ */
+export function isTopicWindowOpen(weekStart: Day, now: LocalNow, graceHour: number): boolean {
+  if (now.date < weekStart) return false;
+  const nextMonday = addDays(weekStart, 7);
+  if (now.date < nextMonday) return true;
+  return now.date === nextMonday && now.hour < graceHour;
+}
+
+/** Topic weeks a member can still write in right now (this week, plus last week until Monday 08:00). */
+export function openTopicWeeks(now: LocalNow, graceHour: number): Day[] {
+  const thisWeek = weekStart(now.date);
+  const lastWeek = addDays(thisWeek, -7);
+  return [lastWeek, thisWeek].filter((w) => isTopicWindowOpen(w, now, graceHour));
+}
+
+/** Next host in rotation: the member after `lastHostId` in join order, wrapping around. */
+export function nextHost(memberIdsInJoinOrder: string[], lastHostId: string | null): string | null {
+  if (!memberIdsInJoinOrder.length) return null;
+  if (!lastHostId) return memberIdsInJoinOrder[0];
+  const i = memberIdsInJoinOrder.indexOf(lastHostId);
+  return memberIdsInJoinOrder[(i + 1) % memberIdsInJoinOrder.length];
+}
