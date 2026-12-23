@@ -288,6 +288,8 @@ export const deletionRequests = sqliteTable(
     reason: text("reason"),
     status: text("status", { enum: ["pending", "approved", "rejected", "cancelled"] }).notNull().default("pending"),
     resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),
+    /** When the requester saw the outcome; after that it's no longer listed. */
+    seenAt: integer("seen_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
   },
   (t) => [index("deletion_requests_team_status_idx").on(t.teamId, t.status)],

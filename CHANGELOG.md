@@ -12,7 +12,7 @@ All notable changes to Trackerr. Versions follow [Semantic Versioning](https://s
 ### Changed
 - Landing page: each problem is paired with its fix in one card, sections fill the screen from tablet width up, and the hero and showcase rows animate in.
 - Small in-app animations: pages ease in, progress bars fill, stat numbers count up, the activity graph fills in.
-- Calmer design for pending deletions.
+- Calmer design for pending deletions. A decided request is shown to its requester once, then slides out and the list closes up; it isn't shown again.
 
 ## [1.0.1] — 2026-12-21
 

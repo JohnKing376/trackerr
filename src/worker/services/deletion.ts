@@ -231,7 +231,7 @@ export async function castVote(db: DB, teamId: string, requestId: string, userId
 export async function cancelRequest(db: DB, teamId: string, requestId: string, userId: string, at: Date) {
   const res = await db
     .update(schema.deletionRequests)
-    .set({ status: "cancelled", resolvedAt: at })
+    .set({ status: "cancelled", resolvedAt: at, seenAt: at })
     .where(
       and(
         eq(schema.deletionRequests.id, requestId),
@@ -252,8 +252,9 @@ export async function listRequests(db: DB, teamId: string, viewerId: string) {
     .innerJoin(schema.users, eq(schema.users.id, schema.deletionRequests.requestedBy))
     .where(eq(schema.deletionRequests.teamId, teamId));
   const weekAgo = Date.now() - 7 * 86_400_000;
+  // Pending requests for everyone; a decided one only for its requester, until they've seen the outcome.
   const visible = rows.filter(
-    (x) => x.r.status === "pending" || (x.r.requestedBy === viewerId && x.r.resolvedAt && x.r.resolvedAt.getTime() > weekAgo),
+    (x) => x.r.status === "pending" || (x.r.requestedBy === viewerId && !x.r.seenAt && x.r.resolvedAt && x.r.resolvedAt.getTime() > weekAgo),
   );
   if (!visible.length) return [];
   const votes = await db
@@ -294,4 +295,18 @@ export function deletionCtx(c: { var: AppEnv["Variables"] }) {
     timeZone: reportingTimezone(c.var.team, c.var.user),
     at: c.var.now,
   };
+}
+
+/** The requester has seen how their request ended; stop listing it. */
+export async function markSeen(db: DB, teamId: string, requestId: string, userId: string, at: Date) {
+  await db
+    .update(schema.deletionRequests)
+    .set({ seenAt: at })
+    .where(
+      and(
+        eq(schema.deletionRequests.id, requestId),
+        eq(schema.deletionRequests.teamId, teamId),
+        eq(schema.deletionRequests.requestedBy, userId),
+      ),
+    );
 }

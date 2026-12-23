@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ShieldAlert } from "lucide-react";
 import { call, client, errorMessage, rpc } from "@/lib/api";
@@ -10,6 +10,7 @@ import { Avatar, Badge, Button, Card, Field, FormError, Textarea } from "./ui";
 import { Modal } from "./ui/Modal";
 import { useToast } from "./ui/Toast";
 import { VoteChips } from "./PendingDeletion";
+import { Leaving } from "./Collapse";
 
 const kindLabel = { report: "an entry", milestone: "a milestone", reset: "all of their data" } as const;
 
@@ -34,12 +35,29 @@ export function DeletionRequests({ dashboard }: { dashboard?: boolean }) {
     onError: (e) => toast(errorMessage(e), "error"),
   });
 
-  const list = (q.data ?? []).filter((r) => (dashboard ? r.status === "pending" && (r.isMine || r.myVote === "pending") : true));
+  const [leaving, setLeaving] = useState<Set<string>>(new Set());
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  const list = (q.data ?? []).filter((r) => !gone.has(r.id) && (dashboard ? r.status === "pending" && (r.isMine || r.myVote === "pending") : true));
+
+  // A decided request is shown to its requester once, briefly, then slides out and is marked seen.
+  const decidedIds = list.filter((r) => r.isMine && r.status !== "pending").map((r) => r.id).join(",");
+  useEffect(() => {
+    if (!decidedIds) return;
+    const t = setTimeout(() => setLeaving((s) => new Set([...s, ...decidedIds.split(",")])), 3500);
+    return () => clearTimeout(t);
+  }, [decidedIds]);
+  const finish = (id: string) => {
+    setGone((s) => new Set([...s, id]));
+    void call(client.teams[":teamId"]["deletion-requests"][":id"].seen.$post({ param: { teamId, id } })).catch(() => {});
+  };
+
   if (!list.length) return null;
+  const allLeaving = list.every((r) => leaving.has(r.id));
   const needsMe = list.some((r) => r.status === "pending" && r.myVote === "pending");
 
   return (
-    <Card as="section" className="mb-6">
+    <Leaving leaving={allLeaving} onDone={() => list.forEach((r) => finish(r.id))} className="mb-6">
+    <Card as="section">
       <div className="flex items-center gap-2 border-b border-line px-5 py-3.5">
         <ShieldAlert className="size-4 text-warning" />
         <h2 className="text-[15px] font-semibold">{dashboard && needsMe ? "Your team needs your vote" : "Deletion requests"}</h2>
@@ -47,7 +65,8 @@ export function DeletionRequests({ dashboard }: { dashboard?: boolean }) {
       <p className="border-b border-line px-5 py-2.5 text-[13px] text-muted">Nothing is deleted until every other member approves. One rejection keeps it.</p>
       <ul className="divide-y divide-line">
         {list.map((r) => (
-          <li key={r.id} className="px-5 py-4">
+          <Leaving as="li" key={r.id} leaving={leaving.has(r.id) && !allLeaving} onDone={() => finish(r.id)}>
+          <div className="px-5 py-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
               <div className="flex min-w-0 flex-1 gap-3">
                 <Avatar name={r.requesterName} size={28} />
@@ -104,11 +123,13 @@ export function DeletionRequests({ dashboard }: { dashboard?: boolean }) {
                 )}
               </div>
             </div>
-          </li>
+          </div>
+          </Leaving>
         ))}
       </ul>
       <VoteDialog voting={voting} onClose={() => setVoting(null)} />
     </Card>
+    </Leaving>
   );
 }
 
